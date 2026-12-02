@@ -19,6 +19,14 @@ import {
 import { SCHOOL_TABLE_MESSAGES } from '../../features/donations/donationListConfig';
 import { DONATION_DESCRIPTION_MAX, DONATION_NAME_MAX } from '../../features/donations/donationContentLimits';
 import { amountOptionsToNumbers, formatKrw } from '../../features/donations/donationFormatters';
+import DonationTranslationSection from '../../features/donations/DonationTranslationSection';
+import {
+  emptyTranslation,
+  translationFromResponse,
+  translationToRequest,
+  type Translation,
+  type TranslationLang,
+} from '../../features/donations/donationTranslation';
 
 /** 신규 등록 시 기본 제공 금액 프리셋. */
 const DEFAULT_SCHOOL_AMOUNT_OPTIONS = [1000, 5000, 10000, 30000, 50000];
@@ -43,6 +51,8 @@ type SchoolFormState = {
   targetAmount: string;
   amountOptions: number[];
   active: boolean;
+  /** 번역 — 키: name·description. */
+  translations: Record<'name' | 'description', Translation>;
 };
 
 type FieldErrors = Partial<
@@ -63,6 +73,7 @@ const emptyForm = (): SchoolFormState => ({
   targetAmount: '0',
   amountOptions: [...DEFAULT_SCHOOL_AMOUNT_OPTIONS],
   active: true,
+  translations: { name: emptyTranslation(), description: emptyTranslation() },
 });
 
 export default function DonationSchoolManageModal({ open, mode, school, onClose, onSuccess }: Props) {
@@ -98,6 +109,10 @@ export default function DonationSchoolManageModal({ open, mode, school, onClose,
         targetAmount: school.targetAmount != null ? String(school.targetAmount) : '0',
         amountOptions: amountOptionsToNumbers(school.amountOptions),
         active: school.active ?? true,
+        translations: {
+          name: translationFromResponse(school.nameI18n),
+          description: translationFromResponse(school.descriptionI18n),
+        },
       });
       setPreviewUrl(school.logoImageUrl ? [school.logoImageUrl] : []);
       setThumbnailPreview(school.thumbnailUrl ? [school.thumbnailUrl] : []);
@@ -232,6 +247,8 @@ export default function DonationSchoolManageModal({ open, mode, school, onClose,
         amountOptions: [...form.amountOptions].sort((a, b) => a - b),
         // 상태는 수정 시에만 전송(등록은 항상 활성). null 미전송 시 서버가 기존 상태 유지.
         active: isEdit ? form.active : undefined,
+        nameI18n: translationToRequest(form.translations.name),
+        descriptionI18n: translationToRequest(form.translations.description),
       };
 
       if (isEdit && school) {
@@ -459,6 +476,20 @@ export default function DonationSchoolManageModal({ open, mode, school, onClose,
               </p>
             </div>
           </div>
+
+          <DonationTranslationSection
+            fields={[
+              { key: 'name', label: '학교명(표시명)', korean: form.name },
+              { key: 'description', label: '설명', korean: form.description, multiline: true },
+            ]}
+            values={form.translations}
+            onChange={(key, lang: TranslationLang, value) =>
+              setForm((prev) => {
+                const k = key as 'name' | 'description';
+                return { ...prev, translations: { ...prev.translations, [k]: { ...prev.translations[k], [lang]: value } } };
+              })
+            }
+          />
         </div>
 
         <ModalFooter

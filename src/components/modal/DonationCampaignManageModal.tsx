@@ -28,6 +28,8 @@ import {
   type CampaignFormState,
 } from '../../features/donations/donationCampaignForm';
 import { DONATION_DESCRIPTION_MAX, DONATION_NAME_MAX } from '../../features/donations/donationContentLimits';
+import DonationTranslationSection from '../../features/donations/DonationTranslationSection';
+import type { TranslationLang } from '../../features/donations/donationTranslation';
 
 type Props = {
   open: boolean;
@@ -106,6 +108,21 @@ export default function DonationCampaignManageModal({ open, mode, campaign, onCl
     });
     clearError('effects');
   };
+
+  const updateTranslation = (key: string, lang: TranslationLang, value: string) => {
+    setForm((prev) => ({
+      ...prev,
+      translations: { ...prev.translations, [key]: { ...prev.translations[key], [lang]: value } },
+    }));
+  };
+
+  const translationFields = [
+    { key: 'name', label: '제목', korean: form.name },
+    { key: 'description', label: '내용', korean: form.description, multiline: true },
+    ...form.effects.map((effect, i) => ({ key: `effects.${i}`, label: `기대효과 ${i + 1}`, korean: effect })),
+    { key: 'bannerSubtitle', label: '배너 상단 안내 문구', korean: form.bannerSubtitle },
+    { key: 'bannerTitle', label: '배너 큰 문구', korean: form.bannerTitle },
+  ];
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -298,6 +315,12 @@ export default function DonationCampaignManageModal({ open, mode, campaign, onCl
                 onChange={(e) => setForm({ ...form, bannerTitle: e.target.value })}
               />
             </div>
+
+            <DonationTranslationSection
+              fields={translationFields}
+              values={form.translations}
+              onChange={updateTranslation}
+            />
           </div>
 
           <ModalFooter

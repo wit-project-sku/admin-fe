@@ -1,6 +1,12 @@
 import type { CampaignWriteBody } from '../../hooks/donation-api/donationApiTypes';
 import type { DonationCampaign } from '../../hooks/donation-api/useGetDonationCampaigns';
 import { DONATION_DESCRIPTION_MAX, DONATION_NAME_MAX } from './donationContentLimits';
+import {
+  emptyTranslation,
+  translationFromResponse,
+  translationToRequest,
+  type Translation,
+} from './donationTranslation';
 
 /** 기대효과 입력 개수(상세 화면 넘버링 칩) — 정확히 3개 고정. */
 export const CAMPAIGN_EFFECT_COUNT = 3;
@@ -18,7 +24,22 @@ export type CampaignFormState = {
   bannerSubtitle: string;
   /** 메인 배너 큰 캐치프레이즈(선택). */
   bannerTitle: string;
+  /** 번역 — 키: name·description·bannerSubtitle·bannerTitle·effects.0~2 (번역 입력 칸 key 와 같다). */
+  translations: Record<string, Translation>;
 };
+
+/** 번역 칸 key 목록(입력 화면 순서). */
+export const CAMPAIGN_TRANSLATION_KEYS = [
+  'name',
+  'description',
+  ...Array.from({ length: CAMPAIGN_EFFECT_COUNT }, (_, i) => `effects.${i}`),
+  'bannerSubtitle',
+  'bannerTitle',
+];
+
+function emptyCampaignTranslations(): Record<string, Translation> {
+  return Object.fromEntries(CAMPAIGN_TRANSLATION_KEYS.map((k) => [k, emptyTranslation()]));
+}
 
 export type CampaignFieldErrors = Partial<
   Record<'name' | 'description' | 'status' | 'targetAmount' | 'effects' | 'image', string>
@@ -42,6 +63,7 @@ export function emptyCampaignForm(): CampaignFormState {
     effects: normalizeEffects([]),
     bannerSubtitle: '',
     bannerTitle: '',
+    translations: emptyCampaignTranslations(),
   };
 }
 
@@ -55,6 +77,19 @@ export function campaignToFormState(campaign: DonationCampaign): CampaignFormSta
     effects: normalizeEffects(campaign.effects),
     bannerSubtitle: campaign.bannerSubtitle ?? '',
     bannerTitle: campaign.bannerTitle ?? '',
+    translations: {
+      ...emptyCampaignTranslations(),
+      name: translationFromResponse(campaign.nameI18n),
+      description: translationFromResponse(campaign.descriptionI18n),
+      bannerSubtitle: translationFromResponse(campaign.bannerSubtitleI18n),
+      bannerTitle: translationFromResponse(campaign.bannerTitleI18n),
+      ...Object.fromEntries(
+        Array.from({ length: CAMPAIGN_EFFECT_COUNT }, (_, i) => [
+          `effects.${i}`,
+          translationFromResponse(campaign.effectsI18n?.[i]),
+        ]),
+      ),
+    },
   };
 }
 
@@ -102,5 +137,13 @@ export function buildCampaignWriteBody(form: CampaignFormState): CampaignWriteBo
     effects: form.effects.map((e) => e.trim()),
     bannerSubtitle: form.bannerSubtitle.trim() ? form.bannerSubtitle.trim() : null,
     bannerTitle: form.bannerTitle.trim() ? form.bannerTitle.trim() : null,
+    // 번역은 항상 통째로 보낸다(빈 칸 = 그 언어 번역 지움).
+    nameI18n: translationToRequest(form.translations.name),
+    descriptionI18n: translationToRequest(form.translations.description),
+    bannerSubtitleI18n: translationToRequest(form.translations.bannerSubtitle),
+    bannerTitleI18n: translationToRequest(form.translations.bannerTitle),
+    effectsI18n: Array.from({ length: CAMPAIGN_EFFECT_COUNT }, (_, i) =>
+      translationToRequest(form.translations[`effects.${i}`]),
+    ),
   };
 }

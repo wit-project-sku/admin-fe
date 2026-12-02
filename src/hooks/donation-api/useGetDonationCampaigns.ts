@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { APIService } from '../../utils/axios';
 import type { CampaignAmountOption, DonationOrganizationSummary } from './donationApiTypes';
+import type { LocalizedText } from '../../features/donations/donationTranslation';
 
 export type DonationCampaignStatus = 'ACTIVE' | 'INACTIVE' | string;
 
@@ -22,6 +23,12 @@ export type DonationCampaign = {
   bannerSubtitle: string | null;
   /** 메인 배너 큰 캐치프레이즈(선택). */
   bannerTitle: string | null;
+  /** 8개 언어(번역이 없는 언어는 한국어). 원문이 없으면 null, 옛 서버면 없음. */
+  nameI18n?: LocalizedText | null;
+  descriptionI18n?: LocalizedText | null;
+  bannerSubtitleI18n?: LocalizedText | null;
+  bannerTitleI18n?: LocalizedText | null;
+  effectsI18n?: LocalizedText[] | null;
   createdAt: string;
 };
 

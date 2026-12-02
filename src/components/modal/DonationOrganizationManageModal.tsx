@@ -5,6 +5,14 @@ import {
   useUpdateDonationOrganization,
   type DonationOrganization,
 } from '../../hooks/donation-api/useDonationOrganizations';
+import DonationTranslationSection from '../../features/donations/DonationTranslationSection';
+import {
+  emptyTranslation,
+  translationFromResponse,
+  translationToRequest,
+  type Translation,
+  type TranslationLang,
+} from '../../features/donations/donationTranslation';
 
 type Props = {
   open: boolean;
@@ -23,6 +31,7 @@ export default function DonationOrganizationManageModal({ open, mode, organizati
 
   const [name, setName] = useState('');
   const [active, setActive] = useState(true);
+  const [nameI18n, setNameI18n] = useState<Translation>(emptyTranslation);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
 
@@ -33,9 +42,11 @@ export default function DonationOrganizationManageModal({ open, mode, organizati
     if (isEdit && organization) {
       setName(organization.name);
       setActive(organization.active);
+      setNameI18n(translationFromResponse(organization.nameI18n));
     } else {
       setName('');
       setActive(true);
+      setNameI18n(emptyTranslation());
     }
     setErrors({});
   }, [open, isEdit, organization]);
@@ -62,7 +73,12 @@ export default function DonationOrganizationManageModal({ open, mode, organizati
 
     setSaving(true);
     try {
-      const body = { type: 'NGO' as const, name: name.trim(), active };
+      const body = {
+        type: 'NGO' as const,
+        name: name.trim(),
+        active,
+        nameI18n: translationToRequest(nameI18n),
+      };
       if (isEdit && organization) {
         await updateOrganizationAsync({ id: organization.id, body });
       } else {
@@ -104,6 +120,11 @@ export default function DonationOrganizationManageModal({ open, mode, organizati
             ]}
             value={active ? 'active' : 'inactive'}
             onChange={(e) => setActive(e.target.value === 'active')}
+          />
+          <DonationTranslationSection
+            fields={[{ key: 'name', label: '단체명', korean: name }]}
+            values={{ name: nameI18n }}
+            onChange={(_key, lang: TranslationLang, value) => setNameI18n((prev) => ({ ...prev, [lang]: value }))}
           />
         </div>
         <ModalFooter

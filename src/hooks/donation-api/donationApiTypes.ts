@@ -1,4 +1,5 @@
 import type { DonationCampaignStatus } from './useGetDonationCampaigns';
+import type { Translation } from '../../features/donations/donationTranslation';
 
 /** 기부 종류 코드 (payment-be DonationType enum). NGO 만 실사용(학교는 별도 도메인). */
 export type DonationTypeCode = 'NGO' | 'SCHOOL';
@@ -33,6 +34,13 @@ export type CampaignWriteBody = {
   bannerSubtitle?: string | null;
   /** 메인 배너 큰 캐치프레이즈(선택). */
   bannerTitle?: string | null;
+  /** 번역(한국어 외 7개 언어). 보내면 통째로 교체, 빈 칸은 지운다. 빼면 저장값 유지. */
+  nameI18n?: Translation;
+  descriptionI18n?: Translation;
+  bannerSubtitleI18n?: Translation;
+  bannerTitleI18n?: Translation;
+  /** 기대효과 번역 — effects 와 같은 순서로 3개. */
+  effectsI18n?: Translation[];
 };
 
 export type DonationCampaignMultipartFiles = {

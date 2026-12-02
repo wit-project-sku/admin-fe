@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { APIService } from '../../utils/axios';
 import type { DonationTypeCode } from './donationApiTypes';
+import type { LocalizedText, Translation } from '../../features/donations/donationTranslation';
 
 /**
  * 기부 단체(NGO) — 목록 조회는 공용(`/api/donations/organizations`),
@@ -11,6 +12,8 @@ export type DonationOrganization = {
   id: number;
   type: DonationTypeCode;
   name: string;
+  /** 8개 언어(번역이 없는 언어는 한국어). 옛 서버면 없음. */
+  nameI18n?: LocalizedText | null;
   active: boolean;
   createdAt: string;
 };
@@ -36,6 +39,8 @@ export type GetDonationOrganizationsParams = {
   pageSize?: number;
   /** 활성 여부 필터. 미전송 시 전체. */
   active?: boolean;
+  /** 단체명 번역(한국어 외 7개 언어). 보내면 통째로 교체, 빼면 저장값 유지. */
+  nameI18n?: Translation;
 };
 
 export type DonationOrganizationWriteBody = {

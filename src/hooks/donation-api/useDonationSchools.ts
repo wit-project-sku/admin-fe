@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { APIService } from '../../utils/axios';
 import { buildDataImageMultipart } from '../../utils/formDataBuilder';
 import type { CampaignAmountOption } from './donationApiTypes';
+import type { LocalizedText, Translation } from '../../features/donations/donationTranslation';
 
 /**
  * 기부 학교 — 목록·단건·지역은 공용(`/api/donations/schools`),
@@ -14,6 +15,9 @@ export type DonationSchool = {
   /** 정식 명칭(전체). 표시명(name)은 축약일 수 있음. */
   officialName: string | null;
   description: string | null;
+  /** 8개 언어(번역이 없는 언어는 한국어). 옛 서버면 없음. */
+  nameI18n?: LocalizedText | null;
+  descriptionI18n?: LocalizedText | null;
   /** 로고 이미지 URL(donation/school/logo). */
   logoImageUrl: string | null;
   /** 썸네일 이미지 URL(donation/school/thumbnail). */
@@ -94,6 +98,9 @@ export type SchoolWriteBody = {
   amountOptions: number[];
   /** 활성 상태(수정 시에만 전송). true=활성, false=비활성. 미전송 시 서버가 기존 상태 유지. */
   active?: boolean;
+  /** 번역(한국어 외 7개 언어). 보내면 통째로 교체, 빼면 저장값 유지. */
+  nameI18n?: Translation;
+  descriptionI18n?: Translation;
 };
 
 /** 지역(시·도) 옵션 — payment-be `GET /api/donations/schools/regions`. */
