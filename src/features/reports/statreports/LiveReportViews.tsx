@@ -42,7 +42,7 @@ import {
   type OutfitMonthlyData,
 } from './useStatReportLive';
 
-const AI_NOTE = "※ 실데이터 기반 자동 작성(무과금). '내용 수정'으로 다운로드 전 직접 가필할 수 있습니다.";
+export const AI_NOTE = "※ 실데이터 기반 자동 작성(무과금). '내용 수정'으로 다운로드 전 직접 가필할 수 있습니다.";
 const MONTH_LABELS = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
 
 /** "code · category" → "카테고리 1위 셀" 표기 통일 */
@@ -200,7 +200,7 @@ function LiveOutfitMonthly({ data, year, footer }: { data?: OutfitMonthlyData; y
   );
 }
 
-function LoadingCard({ text }: { text: string }) {
+export function LoadingCard({ text }: { text: string }) {
   return <div className={s.kioskBlock} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>{text}</div>;
 }
 

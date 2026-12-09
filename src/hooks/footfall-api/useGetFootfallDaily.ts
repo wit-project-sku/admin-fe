@@ -17,7 +17,7 @@ export const useGetFootfallDaily = (
   const pageSize = options?.pageSize ?? 10;
   const enabled = options?.enabled ?? true;
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, isPlaceholderData, error } = useQuery({
     queryKey: ['footfallDaily', start, end, pageNum, pageSize],
     enabled,
     placeholderData: keepPreviousData,
@@ -27,5 +27,6 @@ export const useGetFootfallDaily = (
       });
     },
   });
-  return { data, isLoading, error };
+  // isPlaceholderData: 기간을 바꾼 직후 이전 기간 응답이 잠시 남아 있는 상태(통계 리포트가 0 으로 깜빡이지 않게 거른다).
+  return { data, isLoading, isPlaceholderData, error };
 };

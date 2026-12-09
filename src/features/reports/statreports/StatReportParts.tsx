@@ -69,6 +69,7 @@ export function CompareBarChart({
   prevName,
   color = '#2563eb',
   height = 220,
+  showValues = true,
 }: {
   title: string;
   data: TrendPoint[];
@@ -76,6 +77,8 @@ export function CompareBarChart({
   prevName?: string;
   color?: string;
   height?: number;
+  /** 막대 위 값 라벨 — 막대가 많아(예: 한 달 31일) 겹치면 끈다(툴팁은 그대로). */
+  showValues?: boolean;
 }) {
   const hasPrev = data.some((d) => typeof d.prev === 'number');
   return (
@@ -88,7 +91,9 @@ export function CompareBarChart({
           <YAxis tick={{ fontSize: 10, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
           <Tooltip {...TOOLTIP_STYLE} />
           <Bar dataKey='cur' name={curName} fill={color} radius={[4, 4, 0, 0]} maxBarSize={34}>
-            <LabelList dataKey='cur' position='top' style={{ fontSize: 11, fontWeight: 700, fill: 'var(--text-primary)' }} formatter={(v: number) => v.toLocaleString()} />
+            {showValues ? (
+              <LabelList dataKey='cur' position='top' style={{ fontSize: 11, fontWeight: 700, fill: 'var(--text-primary)' }} formatter={(v: number) => v.toLocaleString()} />
+            ) : null}
           </Bar>
           {hasPrev ? (
             <Line dataKey='prev' name={prevName ?? '전기'} stroke='#94a3b8' strokeWidth={2} strokeDasharray='5 4' dot={{ r: 2.5 }} />
