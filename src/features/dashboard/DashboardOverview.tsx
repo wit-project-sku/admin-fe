@@ -55,9 +55,9 @@ function shootingTotalPreferSummary(
   return typeof weeklyFallback === 'number' && Number.isFinite(weeklyFallback) ? weeklyFallback : 0;
 }
 
-/** 오늘 기준 n일 전 날짜(YYYY-MM-DD, 로컬 달력). */
-function localYmdDaysAgo(days: number): string {
-  const d = new Date(`${getLocalTodayYmd()}T00:00:00`);
+/** today(YYYY-MM-DD) 기준 n일 전 날짜(YYYY-MM-DD, 로컬 달력). */
+function localYmdDaysAgo(today: string, days: number): string {
+  const d = new Date(`${today}T00:00:00`);
   d.setDate(d.getDate() - days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -97,8 +97,10 @@ export function DashboardOverview({
   const monthlyTrendDiff = monthlyVal - lastMonthTotal;
 
   // 어제 유동인구 — 그저께~어제를 한 번에 받아 전날과 비교한다(행이 없는 날 = 0).
-  const footfallYesterday = useMemo(() => localYmdDaysAgo(1), []);
-  const footfallDayBefore = useMemo(() => localYmdDaysAgo(2), []);
+  //   오늘 날짜를 렌더마다 다시 읽어, 자정을 넘겨 열어 둔 대시보드도 다음 날로 넘어간다.
+  const todayYmd = getLocalTodayYmd();
+  const footfallYesterday = useMemo(() => localYmdDaysAgo(todayYmd, 1), [todayYmd]);
+  const footfallDayBefore = useMemo(() => localYmdDaysAgo(todayYmd, 2), [todayYmd]);
   const { data: footfallData } = useGetFootfallDaily(footfallDayBefore, footfallYesterday, { pageSize: 2 });
   const footfallVal = footfallTotalOf(footfallData, footfallYesterday);
   const footfallDiff = footfallVal - footfallTotalOf(footfallData, footfallDayBefore);

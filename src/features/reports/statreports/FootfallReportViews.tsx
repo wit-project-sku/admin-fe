@@ -280,7 +280,7 @@ export function FootfallMonthlyLiveView({ ym, kioskSel = 'ALL', onKiosks }: View
   const { model: m, isLoading, isError } = useFootfallReport({ ...r, kioskId, onKiosks });
   const weekday = useFootfallWeekday(r.start, r.end, true, kioskId);
 
-  if (isLoading) return <LoadingCard text='실데이터를 불러오는 중…' />;
+  if (isLoading || weekday.isPending) return <LoadingCard text='실데이터를 불러오는 중…' />;
   if (isError) return <LoadingCard text='유동인구 통계를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' />;
 
   const title = `월간 유동인구 리포트${m.sel ? ` — ${m.sel.name}` : ''}`;

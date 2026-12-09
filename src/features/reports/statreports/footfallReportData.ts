@@ -7,6 +7,7 @@ import { useGetFootfallMonthly } from '@/hooks/footfall-api/useGetFootfallMonthl
 import { useFootfallHourly } from '@/hooks/footfall-api/useFootfallHourly';
 import type { FootfallDailyRow } from '@/hooks/footfall-api/footfallTypes';
 import { kioskLabel } from '@/utils/kioskHelpers';
+import { getLocalTodayYmd } from '@/utils/dateUtils';
 
 export type FootfallKioskOption = { id: number; name: string };
 
@@ -95,7 +96,7 @@ export type FootfallModel = {
   prevTotal: number;
   /** 토·일 합 */
   weekend: number;
-  /** 서버가 행을 준 날 수(출시 전 날 제외) — 일평균 분모 */
+  /** 서버가 행을 준 날 중 오늘까지의 날 수(출시 전·아직 안 온 날 제외, 최소 1) — 일평균 분모 */
   dataDays: number;
   /** 출시 후 전 달 합(총 누적) */
   cum: number;
@@ -155,6 +156,7 @@ export function useFootfallReport({
     const dates = datesOf(start, end);
     const prevDates = datesOf(prevStart, prevEnd);
     const at = (m: Map<string, Map<number, number>>, date: string, id: number) => m.get(date)?.get(id) ?? 0;
+    const today = getLocalTodayYmd();
 
     const hourlyById = new Map((hourly.data?.byKiosk ?? []).map((k) => [k.kioskId, k.hourly]));
     const sites: FootfallSite[] = shown.map((k) => {
@@ -197,7 +199,7 @@ export function useFootfallReport({
       total: sum(sites.map((s) => s.cur)),
       prevTotal: sum(sites.map((s) => s.prev)),
       weekend,
-      dataDays: curRows.length,
+      dataDays: Math.max(1, curRows.filter((r) => r.date <= today).length),
       cum,
       hourly: hourlyTotal,
       am,
@@ -209,7 +211,13 @@ export function useFootfallReport({
   return {
     model,
     // 기간을 바꾼 직후 일별 훅은 이전 기간 응답을 잠시 보여 준다(keepPreviousData) — 새 응답이 올 때까지 불러오는 중으로 둔다.
-    isLoading: cur.isLoading || cur.isPlaceholderData || prev.isPlaceholderData || monthly.isLoading || hourly.isPending,
+    isLoading:
+      cur.isLoading ||
+      cur.isPlaceholderData ||
+      prev.isLoading ||
+      prev.isPlaceholderData ||
+      monthly.isLoading ||
+      hourly.isPending,
     isError: Boolean(cur.error || hourly.error),
   };
 }
