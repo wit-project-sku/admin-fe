@@ -1,12 +1,13 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { APIService } from '../../utils/axios';
-import { footfallSortToApi, type FootfallMonthlySort } from './footfallTypes';
+import type { MonthlyShootingSort } from '../dashboard-api/useGetMonthlyShootingStats';
+import { footfallSortToApi } from './footfallTypes';
 
 export type UseGetFootfallMonthlyOptions = {
   enabled?: boolean;
   pageNum?: number;
   pageSize?: number;
-  sort?: FootfallMonthlySort;
+  sort?: MonthlyShootingSort;
 };
 
 /** 지점별 월별 유동인구. 촬영 주체(channel) 파라미터는 없다. */

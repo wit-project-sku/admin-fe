@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
-import type { FootfallMonthlySort } from '../../hooks/footfall-api/footfallTypes';
+import type { MonthlyShootingSort } from '../../hooks/dashboard-api/useGetMonthlyShootingStats';
 import { useGetFootfallMonthly } from '../../hooks/footfall-api/useGetFootfallMonthly';
 import { buildShootingStatsTableModel } from './shootingStatsMappers';
 import { REPORT_MESSAGES } from './reportMessages';
@@ -9,7 +9,7 @@ const FOOTFALL_MONTHLY_PAGE_SIZE = 20;
 /** 지점별 월별 유동인구 탭 — 사진 월별 훅과 같은 모양(촬영 주체 없음). */
 export function useFootfallMonthlyReport(tabIsActive: boolean) {
   const [pageNum, setPageNum] = useState(1);
-  const [monthSort, setMonthSortState] = useState<FootfallMonthlySort>('latest');
+  const [monthSort, setMonthSortState] = useState<MonthlyShootingSort>('latest');
 
   const { data, error } = useGetFootfallMonthly({
     enabled: tabIsActive,
@@ -23,7 +23,7 @@ export function useFootfallMonthlyReport(tabIsActive: boolean) {
     [data],
   );
 
-  const setMonthSort = useCallback((next: FootfallMonthlySort) => {
+  const setMonthSort = useCallback((next: MonthlyShootingSort) => {
     setMonthSortState(next);
     setPageNum(1);
   }, []);

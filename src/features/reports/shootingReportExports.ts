@@ -12,7 +12,7 @@ function channelSuffix(channel: StatsChannel): string {
 }
 
 /** 시간열 + 지점(키오스크)별 열 + 합계 열 정의. */
-function buildColumns(timeKey: 'month' | 'date', timeHeader: string, kioskNames: string[]): XlsxColumn<Row>[] {
+export function buildColumns(timeKey: 'month' | 'date', timeHeader: string, kioskNames: string[]): XlsxColumn<Row>[] {
   return [
     { header: timeHeader, value: (r) => String(r[timeKey] ?? ''), width: 12 },
     ...kioskNames.map<XlsxColumn<Row>>((k) => ({ header: k, value: (r) => r[k] ?? 0, width: 12 })),

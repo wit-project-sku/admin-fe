@@ -1,21 +1,12 @@
 import { APIService } from '../../utils/axios';
-import { downloadXlsx, type XlsxColumn } from '../../utils/xlsxExport';
-import { footfallSortToApi, type FootfallMonthlySort } from '../../hooks/footfall-api/footfallTypes';
+import { downloadXlsx } from '../../utils/xlsxExport';
+import type { MonthlyShootingSort } from '../../hooks/dashboard-api/useGetMonthlyShootingStats';
+import { footfallSortToApi } from '../../hooks/footfall-api/footfallTypes';
+import { buildColumns } from './shootingReportExports';
 import { buildShootingStatsTableModel } from './shootingStatsMappers';
 
-type Row = Record<string, string | number>;
-
-/** 시간열 + 지점(키오스크)별 열 + 합계 열 정의. */
-function buildColumns(timeKey: 'month' | 'date', timeHeader: string, kioskNames: string[]): XlsxColumn<Row>[] {
-  return [
-    { header: timeHeader, value: (r) => String(r[timeKey] ?? ''), width: 12 },
-    ...kioskNames.map<XlsxColumn<Row>>((k) => ({ header: k, value: (r) => r[k] ?? 0, width: 12 })),
-    { header: '합계', value: (r) => r.total ?? 0, width: 10 },
-  ];
-}
-
 /** 지점별 월별 유동인구 → .xlsx. 화면 현재 페이지가 아니라 전체(pageSize=전체건수로 재조회). */
-export async function downloadFootfallMonthlyXlsx(sort: FootfallMonthlySort, totalElements: number): Promise<void> {
+export async function downloadFootfallMonthlyXlsx(sort: MonthlyShootingSort, totalElements: number): Promise<void> {
   const raw = await APIService.private.get('/admin/stats/footfall/monthly', {
     params: { pageNum: 1, pageSize: Math.max(1, totalElements), sort: footfallSortToApi(sort) },
   });
