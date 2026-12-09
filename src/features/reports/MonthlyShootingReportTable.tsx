@@ -15,6 +15,8 @@ type MonthlyShootingReportTableProps = {
   totalElements: number;
   monthSort: MonthlyShootingSort;
   onMonthSortChange: (sort: MonthlyShootingSort) => void;
+  /** 카드 제목. 기본 '월별 상세 리포트'(유동인구 탭은 '월별 유동인구 리포트'). */
+  title?: string;
 };
 
 export function MonthlyShootingReportTable({
@@ -27,6 +29,7 @@ export function MonthlyShootingReportTable({
   totalElements,
   monthSort,
   onMonthSortChange,
+  title = '월별 상세 리포트',
 }: MonthlyShootingReportTableProps) {
   const colCount = kioskNames.length + 2;
 
@@ -42,7 +45,7 @@ export function MonthlyShootingReportTable({
           gap: 12,
         }}
       >
-        <span className={shared.cardTitle}>월별 상세 리포트</span>
+        <span className={shared.cardTitle}>{title}</span>
         <div className={s.segment} role="group" aria-label="월별 정렬">
           <button
             type="button"

@@ -6,6 +6,8 @@ const TABS: { id: ReportTab; label: string }[] = [
   { id: 'daily', label: '지점별 일별 상세' },
   { id: 'ranking', label: '의상별 인기 랭킹' },
   { id: 'stats', label: '전체 의상 통계' },
+  { id: 'footfall-monthly', label: '지점별 월별 유동인구' },
+  { id: 'footfall-daily', label: '지점별 일별 유동인구' },
 ];
 
 type ReportTabBarProps = {

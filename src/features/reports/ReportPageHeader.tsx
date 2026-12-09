@@ -9,7 +9,9 @@ type ReportPageHeaderProps = {
 };
 
 export function ReportPageHeader({ activeTab, onExcelDownload, excelDisabled }: ReportPageHeaderProps) {
-  const showExcelShortcut = activeTab === 'monthly' || activeTab === 'daily';
+  // 유동인구 탭은 촬영 주체(channel)와 무관하므로 전환 스위치를 숨긴다.
+  const isFootfallTab = activeTab === 'footfall-monthly' || activeTab === 'footfall-daily';
+  const showExcelShortcut = activeTab === 'monthly' || activeTab === 'daily' || isFootfallTab;
 
   return (
     <div className={shared.pageHeader}>
@@ -18,7 +20,7 @@ export function ReportPageHeader({ activeTab, onExcelDownload, excelDisabled }: 
         <p className={shared.pageSubtitle}>Analytics Report</p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-      <StatsChannelSwitch />
+      {isFootfallTab ? null : <StatsChannelSwitch />}
       {showExcelShortcut ? (
         <button
           type="button"
