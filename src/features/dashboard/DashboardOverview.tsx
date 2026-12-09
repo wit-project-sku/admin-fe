@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { statsSinceLabel } from '@/utils/statsSince';
 import {
   LineChart,
@@ -23,6 +24,8 @@ import { resolveYesterdayTotal, type ShootingSummary } from './dashboardSummary'
 import type { DashboardPieSlice, NormalizedWeeklyStats } from '@/utils/weeklyStatsNormalize';
 import { StatsChannelSwitch } from '@commons/StatsChannelSwitch';
 import { useStatsChannel } from '@/stores/statsChannelStore';
+import { useGetFootfallDaily } from '@/hooks/footfall-api/useGetFootfallDaily';
+import { getLocalTodayYmd } from '@/utils/dateUtils';
 
 type DashboardOverviewProps = {
   summary: ShootingSummary | null;
@@ -52,6 +55,23 @@ function shootingTotalPreferSummary(
   return typeof weeklyFallback === 'number' && Number.isFinite(weeklyFallback) ? weeklyFallback : 0;
 }
 
+/** 오늘 기준 n일 전 날짜(YYYY-MM-DD, 로컬 달력). */
+function localYmdDaysAgo(days: number): string {
+  const d = new Date(`${getLocalTodayYmd()}T00:00:00`);
+  d.setDate(d.getDate() - days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** 유동인구 일별 응답(PageResponse, BaseResponse 래핑 여부 무관)에서 날짜 → 일 합계. 없는 날은 0. */
+function footfallTotalOf(raw: unknown, date: string): number {
+  const root = (raw as { data?: unknown } | undefined)?.data ?? raw;
+  const content = (root as { content?: unknown } | undefined)?.content;
+  if (!Array.isArray(content)) return 0;
+  const row = content.find((r) => (r as { date?: string } | null)?.date === date) as { dailyTotal?: unknown } | undefined;
+  const n = Number(row?.dailyTotal ?? 0);
+  return Number.isFinite(n) ? n : 0;
+}
+
 export function DashboardOverview({
   summary,
   weekly,
@@ -75,6 +95,14 @@ export function DashboardOverview({
   const todayTrendDiff = todayHasTrendBadge ? todayVal - (yesterdayTotal as number) : 0;
   const monthlyHasTrendBadge = summary != null;
   const monthlyTrendDiff = monthlyVal - lastMonthTotal;
+
+  // 어제 유동인구 — 그저께~어제를 한 번에 받아 전날과 비교한다(행이 없는 날 = 0).
+  const footfallYesterday = useMemo(() => localYmdDaysAgo(1), []);
+  const footfallDayBefore = useMemo(() => localYmdDaysAgo(2), []);
+  const { data: footfallData } = useGetFootfallDaily(footfallDayBefore, footfallYesterday, { pageSize: 2 });
+  const footfallVal = footfallTotalOf(footfallData, footfallYesterday);
+  const footfallDiff = footfallVal - footfallTotalOf(footfallData, footfallDayBefore);
+  const footfallSubHint = `전날 대비 ${footfallDiff > 0 ? '+' : footfallDiff < 0 ? '−' : ''}${Math.abs(footfallDiff).toLocaleString()}명`;
 
   const lineChartBody =
     weeklyLoading ? (
@@ -226,6 +254,19 @@ export function DashboardOverview({
           onClick={() => {
             window.location.hash = '#/admin/outfits';
           }}
+        />
+        <DashboardStatCard
+          title='어제 유동인구'
+          value={footfallVal}
+          unit='명'
+          color='#14b8a6'
+          subHint={footfallSubHint}
+          icon={
+            <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' strokeWidth='2.5'>
+              <circle cx='12' cy='5' r='2' />
+              <path d='M12 8v6m0 0-3 7m3-7 3 7M8 11h8' />
+            </svg>
+          }
         />
       </div>
 
