@@ -119,3 +119,49 @@ export function buildButtonAi(d: ButtonAiInput): { overall: string[][]; sites: s
 
   return { overall, sites };
 }
+
+/* ═══════════ 유동인구 리포트 ═══════════ */
+
+export type FootfallAiInput = {
+  total: number;
+  prevTotal: number;
+  am: number;
+  pm: number;
+  peakHour: number; // -1 = 없음
+  weekend: number; // 토·일 합
+  sites: { name: string; cur: number; prev: number }[];
+};
+
+/** 유동인구 리포트 분석문 — 총량·전기 대비 → 오전/오후·피크 → 주말 비중 → 지점별(많은 순, 점유·증감). 단위 '명'. */
+export function footfallInsights(d: FootfallAiInput): { overall: string[][]; sites: string[][] } {
+  if (d.total === 0) return { overall: [], sites: [] };
+  const overall: string[][] = [];
+
+  const p = pct(d.total, d.prevTotal);
+  const delta = d.total - d.prevTotal;
+  overall.push([
+    `총 유동인구 ${d.total.toLocaleString()}명`,
+    ` — ${trendWord(p)}${p != null ? ` (${delta >= 0 ? '+' : '−'}${Math.abs(delta).toLocaleString()}명)` : ''}.`,
+  ]);
+
+  const apTotal = d.am + d.pm;
+  if (apTotal > 0) {
+    const amR = Math.round((d.am / apTotal) * 100);
+    overall.push([
+      `오전 ${amR}% · 오후 ${100 - amR}%`,
+      d.peakHour >= 0 ? ` — 피크 시간대는 ${d.peakHour}시입니다.` : '.',
+    ]);
+  }
+
+  const wr = Math.round((d.weekend / d.total) * 100);
+  overall.push([`주말 비중 ${wr}%`, ` — 토·일 ${d.weekend.toLocaleString()}명.`]);
+
+  const sites: string[][] = [...d.sites]
+    .sort((a, b) => b.cur - a.cur)
+    .map((site) => {
+      const share = Math.round((site.cur / d.total) * 100);
+      return [`${site.name}(${site.cur.toLocaleString()}명, 점유 ${share}%)`, `${trendWord(pct(site.cur, site.prev))}.`];
+    });
+
+  return { overall, sites };
+}
