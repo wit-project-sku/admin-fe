@@ -23,7 +23,7 @@ export const useGetFootfallDaily = (
     placeholderData: keepPreviousData,
     queryFn: async () => {
       return await APIService.private.get('/admin/stats/footfall/daily', {
-        params: start && end ? { start, end, pageNum, pageSize } : { pageNum, pageSize },
+        params: { start, end, pageNum, pageSize },
       });
     },
   });
