@@ -4,6 +4,23 @@ import { isAxiosError } from 'axios';
 import { useLogin } from '../hooks/auth-api/useLogin';
 import styles from './LoginPage.module.css';
 
+/**
+ * 응답을 못 받은 실패(CORS 차단·서버 꺼짐·네트워크)를 '아이디·비밀번호 틀림'으로 보이지 않게 가른다.
+ * 브라우저는 CORS 차단 이유를 스크립트에 알려 주지 않아 응답 없는 실패로만 보인다.
+ */
+function loginErrorMessage(err: unknown): string {
+  if (!isAxiosError(err)) {
+    return err instanceof Error && err.message ? err.message : '로그인 중 오류가 발생했습니다.';
+  }
+  if (!err.response) {
+    return '서버에 연결하지 못했습니다. 네트워크와 접속 주소를 확인해 주세요.';
+  }
+  const { status, data } = err.response;
+  const message = (data as { message?: string } | undefined)?.message;
+  if (status >= 500) return `서버 오류로 로그인하지 못했습니다. (${status})`;
+  return message || '아이디 또는 비밀번호를 확인해 주세요.';
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ username: '', password: '' });
@@ -18,12 +35,7 @@ export default function LoginPage() {
       await loginAsync(form);
       navigate('/admin/dashboard', { replace: true });
     } catch (err: unknown) {
-      const msg = isAxiosError(err)
-        ? (err.response?.data as { message?: string } | undefined)?.message
-        : err instanceof Error
-          ? err.message
-          : undefined;
-      setError(msg || '아이디 또는 비밀번호를 확인해 주세요.');
+      setError(loginErrorMessage(err));
     }
   };
 
