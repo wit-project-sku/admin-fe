@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { APIService } from '../../utils/axios';
 import { useAuthStore } from '../../stores/authStore';
+import { parseJwtPayload } from '../../utils/authToken';
 
 export const ROLE_ADMIN = 'ROLE_ADMIN';
 export const ROLE_USER = 'ROLE_USER';
@@ -26,40 +26,31 @@ export type MeUser = {
   role: UserRole;
 };
 
-type ApiEnvelope<T> = {
-  success?: boolean;
-  code?: number;
-  message?: string;
-  data?: T;
-};
-
-const unwrapMePayload = (raw: unknown): MeUser | null => {
-  if (!raw || typeof raw !== 'object') return null;
-  const envelope = raw as ApiEnvelope<MeUser> & Partial<MeUser>;
-  const candidate = envelope.data && typeof envelope.data === 'object' ? envelope.data : envelope;
-  if (!candidate || typeof candidate !== 'object') return null;
-  const { userId, username, name, role } = candidate as MeUser;
-  if (typeof role !== 'string') return null;
-  return {
-    userId: Number(userId),
-    username: String(username ?? ''),
-    name: String(name ?? ''),
-    role: role as UserRole,
-  };
-};
-
 export const ME_QUERY_KEY = ['auth', 'me'] as const;
 
+/**
+ * 로그인한 계정 — 액세스 토큰의 클레임(sub·role·userId·name)에서 읽는다.
+ * 서버에 '내 정보' API 가 없다(GET /users 는 사용자 목록). 토큰이 바뀌면(로그인·갱신) 다시 계산된다.
+ */
 export const useGetMe = () => {
+  const accessToken = useAuthStore((state) => state.accessToken);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
 
   return useQuery({
-    queryKey: ME_QUERY_KEY,
-    queryFn: async () => APIService.private.get<unknown>('/users'),
-    select: (raw): MeUser | null => unwrapMePayload(raw),
-    enabled: hasHydrated && isAuthenticated,
-    staleTime: 5 * 60 * 1000,
-    retry: 1,
+    queryKey: [...ME_QUERY_KEY, accessToken],
+    queryFn: async (): Promise<MeUser | null> => {
+      const payload = parseJwtPayload(accessToken);
+      const role = payload?.role ?? payload?.auth;
+      if (!payload || typeof role !== 'string') return null;
+      return {
+        userId: Number(payload.userId),
+        username: String(payload.sub ?? payload.username ?? ''),
+        name: String(payload.name ?? ''),
+        role: role as UserRole,
+      };
+    },
+    enabled: hasHydrated && isAuthenticated && !!accessToken,
+    staleTime: Infinity,
   });
 };
