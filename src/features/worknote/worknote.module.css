@@ -1,0 +1,577 @@
+/* 업무노트 공용 — 시안 docs/worknote/mockups/base.css 를 관리자 웹 토큰 위에 옮김. 애니메이션 없음 */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  font-size: 11px;
+  color: #94a3b8;
+}
+.muted {
+  color: var(--text-muted);
+}
+.icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  flex: none;
+}
+.iconSm {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+  flex: none;
+}
+
+/* 시그니처 제목 */
+.ptitle {
+  color: var(--text-primary);
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dur {
+  display: inline-block;
+  flex: none;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-canvas);
+  border-radius: 4px;
+  padding: 0 6px;
+  line-height: 18px;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0;
+}
+
+/* 진행도 */
+.pct {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.pctBig {
+  font-size: 18px;
+  font-weight: 600;
+}
+.pct_soon {
+  color: var(--amber-text);
+}
+.pct_over {
+  color: var(--red-text);
+}
+.pct_idle {
+  color: var(--text-muted);
+}
+.pct_done {
+  color: var(--green-text);
+}
+.pct_ok {
+}
+.pctLabel {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 8px;
+  height: 22px;
+  border-radius: 11px;
+  font-size: 12px;
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  margin-left: 8px;
+  font-weight: 400;
+}
+.chipHold {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+.chipDone {
+  background: #ecfdf3;
+  color: var(--green-text);
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+.avatarDim {
+  opacity: 0.5;
+}
+
+/* 버튼·입력 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--bg-muted);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn:focus-visible,
+.seg button:focus-visible,
+.act:focus-visible,
+.iconBtn:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.4);
+  outline-offset: 1px;
+}
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.primary:hover {
+  background: var(--accent-hover);
+}
+.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.ghost:hover {
+  background: var(--bg-canvas);
+}
+.danger {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+.danger:hover {
+  background: #b91c1c;
+}
+.dangerText {
+  color: var(--red-text);
+}
+.iconBtn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.iconBtn:hover {
+  background: var(--bg-canvas);
+}
+.iconBtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.act {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.act:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.input {
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0 10px;
+  background: var(--bg-card);
+  outline: none;
+  font: inherit;
+  color: inherit;
+}
+.input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-card);
+  width: max-content;
+}
+.seg button {
+  height: 30px;
+  padding: 0 12px;
+  color: var(--text-muted);
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.seg button:first-child {
+  border-left: 0;
+}
+.seg button.on {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.segDark button.on {
+  background: var(--text-primary);
+  color: #fff;
+}
+
+/* 머리줄 */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.head h1 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+.spacer {
+  flex: 1;
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.datenav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-secondary);
+}
+.datenav .iconBtn {
+  width: 26px;
+  height: 26px;
+}
+
+/* 표 */
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tbl th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-muted);
+}
+.tbl td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+.tbl tr:last-child td {
+  border-bottom: 0;
+}
+.rowClick:hover td {
+  background: var(--bg-muted);
+  cursor: pointer;
+}
+.rowSel td {
+  background: #eff4ff;
+}
+.who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* 오른쪽 패널 */
+.drawer {
+  position: fixed;
+  top: calc(var(--header-h) + 44px);
+  right: 0;
+  bottom: 0;
+  width: 600px;
+  max-width: 100vw;
+  background: var(--bg-card);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.06);
+  padding: 24px;
+  overflow: auto;
+  z-index: 6;
+}
+.drawerTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.drawerTitle {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 8px 0 4px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.dstats {
+  display: flex;
+  gap: 32px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.dstats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.dstats b {
+  font-size: 16px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.dayH {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 16px 0 4px;
+  font-weight: 500;
+}
+.li {
+  padding: 6px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.etx {
+  white-space: pre-wrap;
+}
+.viewOnly {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 창 */
+.modalBack {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.32);
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.modal {
+  width: 560px;
+  max-width: 100%;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  background: var(--bg-card);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+.modalWide {
+  width: 720px;
+  padding: 24px;
+}
+.modalH {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px 8px;
+}
+.modalH h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+.fGrid {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px 16px;
+  padding: 12px 24px;
+  align-items: start;
+}
+.fGrid .input {
+  width: 100%;
+}
+.fGrid .note {
+  margin: 4px 0 0;
+}
+.fL {
+  color: var(--text-secondary);
+  padding-top: 6px;
+  font-size: 13px;
+}
+.fFixed {
+  padding-top: 6px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.mono {
+  font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+}
+.fDates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fDates .input {
+  width: 150px;
+}
+.fPreview {
+  margin: 4px 24px 0;
+  padding: 12px 16px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+.fErr {
+  color: var(--red-text);
+  font-size: 12px;
+  margin: 8px 24px 0;
+}
+.modalF {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px 20px;
+}
+
+/* 업무 입력칸 */
+.wa {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+.wa:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.waT {
+  display: block;
+  width: 100%;
+  min-height: 108px;
+  resize: vertical;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  color: inherit;
+  box-sizing: border-box;
+}
+.waF {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+.waF select {
+  width: 130px;
+}
+.kbd {
+  font:
+    11px/1 'SF Mono',
+    ui-monospace,
+    monospace;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+}
+.entEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.entEdit textarea {
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  min-height: 84px;
+  padding: 8px 12px;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.entEditF {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.empty {
+  padding: 24px 0;
+  color: #94a3b8;
+  font-size: 12px;
+}
+.errorBox {
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  background: var(--red-bg);
+  color: var(--red-text);
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}

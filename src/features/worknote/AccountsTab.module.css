@@ -1,0 +1,40 @@
+.search {
+  margin-left: auto;
+  width: 240px;
+}
+.mono {
+  font-family: 'SF Mono', ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.off td {
+  color: var(--text-muted);
+}
+.stOn,
+.stOff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.stOn::before,
+.stOff::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-text);
+}
+.stOff {
+  color: var(--text-muted);
+}
+.stOff::before {
+  background: #94a3b8;
+}
+.foot {
+  margin-top: 12px;
+}
+.tbl td {
+  word-break: break-all;
+}

@@ -1,0 +1,90 @@
+.wkn {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.pm {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pmR {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+.pmR:hover .pmT {
+  color: var(--accent);
+}
+.pmT {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.last {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+.lastT {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+.name {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+}
+.ppH {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.ppH b {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 13px;
+}
+.pp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 72px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+.pp:hover {
+  background: var(--bg-muted);
+}
+.ppT {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ppNone {
+  padding: 8px 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 0;
+}
+.row {
+  padding: 4px 0;
+}
+.row small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+}

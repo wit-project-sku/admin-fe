@@ -9,6 +9,8 @@ export type UpdateUserBody = {
   phoneNumber?: string;
   role?: AdminUserRole;
   password?: string;
+  /** false 면 로그인할 수 없다(서버가 토큰도 끊는다) */
+  isActive?: boolean;
 };
 
 export const useUpdateUser = () => {
