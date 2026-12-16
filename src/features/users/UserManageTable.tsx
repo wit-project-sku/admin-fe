@@ -17,7 +17,14 @@ type UserManageTableProps = {
 
 function RoleBadge({ role }: { role: string }) {
   const label = USER_ROLE_LABELS[role] ?? role;
-  const cls = role === 'ROLE_ADMIN' ? shared.badgePurple : shared.badgeBlue;
+  const cls =
+    role === 'ROLE_ADMIN'
+      ? shared.badgePurple
+      : role === 'ROLE_EMPLOYEE'
+        ? shared.badgeGreen
+        : role === 'ROLE_DEVELOPER'
+          ? shared.badgeGray
+          : shared.badgeBlue;
   return <span className={`${shared.badge} ${cls}`}>{label}</span>;
 }
 

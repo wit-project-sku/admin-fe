@@ -1,7 +1,7 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { APIService } from '../../utils/axios';
 
-export type AdminUserRole = 'ROLE_ADMIN' | 'ROLE_USER';
+export type AdminUserRole = 'ROLE_ADMIN' | 'ROLE_EMPLOYEE' | 'ROLE_DEVELOPER' | 'ROLE_USER';
 
 export type UserListItem = {
   userId: number;
@@ -13,7 +13,7 @@ export type UserListItem = {
   role: AdminUserRole;
 };
 
-export type UserFilterParam = 'ROLE_USER' | 'ROLE_ADMIN' | 'INACTIVE';
+export type UserFilterParam = 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_EMPLOYEE' | 'INACTIVE';
 
 type PagedData = {
   content: UserListItem[];

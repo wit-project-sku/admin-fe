@@ -7,12 +7,20 @@ import UserManageModal from '@modals/UserManageModal';
 import DetailModal from '@modals/DetailModal';
 import { UserManageTable } from '../features/users/UserManageTable';
 import type { UserRow } from '../features/users/userListMappers';
-import { USER_FILTER_TABS, USER_ROLE_LABELS } from '../features/users/userListConfig';
+import {
+  EMPLOYEE_USER_FILTER_TABS,
+  USER_FILTER_TABS,
+  USER_ROLE_LABELS,
+} from '../features/users/userListConfig';
+import { canManageAllUsers, useGetMe } from '../hooks/auth-api/useGetMe';
 import { useUserManageList } from '../features/users/useUserManageList';
 
 export default function UserManagePage() {
   const list = useUserManageList();
   const [detailRow, setDetailRow] = useState<UserRow | null>(null);
+  const { data: me } = useGetMe();
+  // 직원은 입점사 계정만 다룬다 — 역할 탭도 일반 사용자만 보인다.
+  const filterTabs = canManageAllUsers(me?.role) ? USER_FILTER_TABS : EMPLOYEE_USER_FILTER_TABS;
 
   return (
     <div className={shared.pageContainer}>
@@ -27,7 +35,7 @@ export default function UserManagePage() {
       <div className={shared.card}>
         <div className={shared.cardHead}>
           <div className={shared.filterGroup}>
-            {USER_FILTER_TABS.map((tab) => (
+            {filterTabs.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
@@ -87,8 +95,18 @@ export default function UserManagePage() {
       {list.showDeleteModal ? (
         <DeleteModal
           open={list.showDeleteModal}
-          title="사용자를 삭제하시겠습니까?"
+          title={
+            // 회사 계정(직원·관리자·개발자)은 서버가 지우지 않고 사용 안 함으로 바꾼다
+            list.selectedUser?.role === 'ROLE_USER'
+              ? '사용자를 삭제하시겠습니까?'
+              : '이 계정을 사용 안 함으로 바꾸시겠습니까?'
+          }
           target={list.selectedUser?.name ?? list.selectedUser?.username}
+          description={
+            list.selectedUser?.role === 'ROLE_USER'
+              ? undefined
+              : '로그인할 수 없게 됩니다. 고치기에서 다시 사용 중으로 바꿀 수 있습니다.'
+          }
           loading={list.isDeleting}
           onConfirm={list.confirmDelete}
           onClose={() => list.setShowDeleteModal(false)}

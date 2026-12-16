@@ -1,16 +1,25 @@
 export const USER_PAGE_SIZE = 10;
 
-export type UserFilterTab = 'ALL' | 'ROLE_ADMIN' | 'ROLE_USER' | 'INACTIVE';
+export type UserFilterTab = 'ALL' | 'ROLE_ADMIN' | 'ROLE_EMPLOYEE' | 'ROLE_USER' | 'INACTIVE';
 
+/** 관리자·개발자가 보는 필터 탭. */
 export const USER_FILTER_TABS: { key: UserFilterTab; label: string }[] = [
   { key: 'ALL', label: '전체' },
   { key: 'ROLE_ADMIN', label: '관리자' },
+  { key: 'ROLE_EMPLOYEE', label: '직원' },
   { key: 'ROLE_USER', label: '일반 사용자' },
   { key: 'INACTIVE', label: '비활성' },
 ];
 
+/** 직원이 보는 필터 탭 — 서버가 입점사(ROLE_USER) 계정만 돌려주므로 역할 탭은 일반 사용자만 둔다. */
+export const EMPLOYEE_USER_FILTER_TABS: { key: UserFilterTab; label: string }[] = USER_FILTER_TABS.filter(
+  (tab) => tab.key === 'ALL' || tab.key === 'ROLE_USER' || tab.key === 'INACTIVE',
+);
+
 export const USER_ROLE_LABELS: Record<string, string> = {
   ROLE_ADMIN: '관리자',
+  ROLE_EMPLOYEE: '직원',
+  ROLE_DEVELOPER: '개발자',
   ROLE_USER: '일반 사용자',
 };
 

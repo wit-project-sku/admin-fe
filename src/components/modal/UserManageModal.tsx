@@ -12,6 +12,8 @@ import { useUpdateUser } from '../../hooks/user-api/useUpdateUser';
 import { useGetUserById } from '../../hooks/user-api/useGetUserById';
 import type { UserRow } from '../../features/users/userListMappers';
 import type { AdminUserRole } from '../../hooks/user-api/useGetUsers';
+import { canManageAllUsers, useGetMe } from '../../hooks/auth-api/useGetMe';
+import { USER_ROLE_LABELS } from '../../features/users/userListConfig';
 import styles from './UserManageModal.module.css';
 
 type UserFormState = {
@@ -69,10 +71,15 @@ function ApiErrorMessageBody({ text }: { text: string }): ReactNode {
   );
 }
 
+/** 관리자·개발자가 줄 수 있는 역할. 개발자 역할은 화면에서 주지 않는다. */
 const ROLE_OPTIONS = [
   { value: 'ROLE_USER', label: '일반 사용자' },
+  { value: 'ROLE_EMPLOYEE', label: '직원' },
   { value: 'ROLE_ADMIN', label: '관리자' },
 ];
+
+/** 직원은 입점사(ROLE_USER) 계정만 만들고 고친다(다른 역할은 서버가 403). */
+const EMPLOYEE_ROLE_OPTIONS = [{ value: 'ROLE_USER', label: '일반 사용자' }];
 
 type UserManageModalProps = {
   open: boolean;
@@ -85,6 +92,7 @@ type UserManageModalProps = {
 export default function UserManageModal({ open, mode, user, onClose, onSuccess }: UserManageModalProps) {
   const { createUserAsync } = useCreateUser();
   const { updateUserAsync } = useUpdateUser();
+  const { data: me } = useGetMe();
 
   const editUserId = open && mode === 'edit' ? (user?.userId ?? null) : null;
   const { data: userDetail, isLoading: detailLoading } = useGetUserById(editUserId);
@@ -93,6 +101,12 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [apiErrorMessage, setApiErrorMessage] = useState<string | null>(null);
+
+  const baseRoleOptions = canManageAllUsers(me?.role) ? ROLE_OPTIONS : EMPLOYEE_ROLE_OPTIONS;
+  // 목록에 없는 역할의 계정(예: 개발자)을 고칠 때도 현재 역할이 그대로 보이게 넣어 둔다.
+  const roleOptions = baseRoleOptions.some((o) => o.value === form.role)
+    ? baseRoleOptions
+    : [...baseRoleOptions, { value: form.role, label: USER_ROLE_LABELS[form.role] ?? form.role }];
 
   useEffect(() => {
     if (!open) return;
@@ -237,7 +251,7 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
               <DropDownField
                 label="역할"
                 required
-                options={ROLE_OPTIONS}
+                options={roleOptions}
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value as AdminUserRole })}
               />
