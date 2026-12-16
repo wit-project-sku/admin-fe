@@ -11,6 +11,8 @@ export type UserListItem = {
   phoneNumber: string;
   isActive: boolean;
   role: AdminUserRole;
+  /** 계정 생성 시각 'YYYY-MM-DDTHH:mm:ss' (KST) */
+  createdAt?: string;
 };
 
 export type UserFilterParam = 'ROLE_USER' | 'ROLE_ADMIN' | 'ROLE_EMPLOYEE' | 'INACTIVE';
@@ -72,8 +74,7 @@ export type GetUsersParams = {
 
 export const USERS_BASE_KEY = ['users'] as const;
 
-export const USER_LIST_QUERY_KEY = (params: GetUsersParams) =>
-  ['users', 'list', params] as const;
+export const USER_LIST_QUERY_KEY = (params: GetUsersParams) => ['users', 'list', params] as const;
 
 export const useGetUsers = (params: GetUsersParams = {}) => {
   const { pageNum = 1, pageSize = 10, keyword, filter } = params;

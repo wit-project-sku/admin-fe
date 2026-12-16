@@ -16,7 +16,8 @@ export default function LoginPage() {
     setError('');
     try {
       await loginAsync(form);
-      navigate('/admin/dashboard', { replace: true });
+      // 직원 계정은 선택 화면으로, 입점사는 선택 화면이 바로 대시보드로 보낸다
+      navigate('/select', { replace: true });
     } catch (err: unknown) {
       const msg = isAxiosError(err)
         ? (err.response?.data as { message?: string } | undefined)?.message

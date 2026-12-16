@@ -1,9 +1,10 @@
 import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import AdminLayout from '@layouts/AdminLayout';
+import WorknoteLayout from '@layouts/WorknoteLayout';
 import { useAuthStore } from '../stores/authStore';
 import { bootstrapAuthSession } from '../utils/axios';
-import { ROLE_USER, useGetMe } from '../hooks/auth-api/useGetMe';
+import { ROLE_USER, canManageAllUsers, isStaffRole, useGetMe } from '../hooks/auth-api/useGetMe';
 import { isPathAllowedForRole, ROLE_DEFAULT_LANDING } from '../utils/roleAccess';
 
 const LoginPage = lazy(() => import('@pages/LoginPage'));
@@ -34,6 +35,11 @@ const InstallationsPage = lazy(() => import('@pages/InstallationsPage'));
 const StoryManagePage = lazy(() => import('@pages/StoryManagePage'));
 const MovieSharePage = lazy(() => import('@pages/MovieSharePage'));
 const LotteEventManagePage = lazy(() => import('@pages/LotteEventManagePage'));
+const SelectPage = lazy(() => import('@pages/SelectPage'));
+const ProjectsTab = lazy(() => import('../features/worknote/ProjectsTab'));
+const RecordTab = lazy(() => import('../features/worknote/RecordTab'));
+const MembersTab = lazy(() => import('../features/worknote/MembersTab'));
+const AccountsTab = lazy(() => import('../features/worknote/AccountsTab'));
 const NotFoundPage = lazy(() => import('@pages/notfound/NotFound'));
 
 const Loader = () => (
@@ -77,7 +83,7 @@ function LoginGuard({ children }: { children: ReactNode }) {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   if (!hasHydrated) return <Loader />;
-  return isAuthenticated ? <Navigate to="/admin/dashboard" replace /> : children;
+  return isAuthenticated ? <Navigate to="/select" replace /> : children;
 }
 
 /** Authorizes the current pathname against the user's role. Blocks any path the role cannot access. */
@@ -94,6 +100,21 @@ function RoleGuard({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/** 업무노트 — 직원 계정(관리자·직원·개발자)만. 입점사는 대시보드로 보낸다. */
+function StaffGuard({ children }: { children: ReactNode }) {
+  const { data: me, isLoading } = useGetMe();
+  if (isLoading && !me) return <Loader />;
+  if (!isStaffRole(me?.role)) return <Navigate to="/admin/dashboard" replace />;
+  return <>{children}</>;
+}
+
+/** 팀원 계정 탭 — 관리자·개발자만. */
+function AccountsGuard({ children }: { children: ReactNode }) {
+  const { data: me } = useGetMe();
+  if (!canManageAllUsers(me?.role)) return <Navigate to="/worknote/projects" replace />;
+  return <>{children}</>;
+}
+
 /** Dashboard dispatcher: ROLE_USER sees a dedicated 위드마켓 dashboard; staff roles (ADMIN·EMPLOYEE·DEVELOPER) see the full dashboard. */
 function RoleAwareDashboard() {
   const { data: me } = useGetMe();
@@ -107,7 +128,39 @@ export default function AppRouter() {
       <AuthBootstrap>
         <Suspense fallback={<Loader />}>
           <Routes>
-          <Route path="/" element={<Navigate to="/admin" replace />} />
+          <Route path="/" element={<Navigate to="/select" replace />} />
+          <Route
+            path="/select"
+            element={
+              <Guard>
+                <SelectPage />
+              </Guard>
+            }
+          />
+          <Route
+            path="/worknote"
+            element={
+              <Guard>
+                <StaffGuard>
+                  <WorknoteLayout />
+                </StaffGuard>
+              </Guard>
+            }
+          >
+            <Route index element={<Navigate to="projects" replace />} />
+            <Route path="projects" element={<ProjectsTab />} />
+            <Route path="record" element={<RecordTab />} />
+            <Route path="members" element={<MembersTab />} />
+            <Route
+              path="accounts"
+              element={
+                <AccountsGuard>
+                  <AccountsTab />
+                </AccountsGuard>
+              }
+            />
+            <Route path="*" element={<Navigate to="projects" replace />} />
+          </Route>
           <Route
             path="/admin/login"
             element={

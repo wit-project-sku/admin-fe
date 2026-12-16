@@ -6,6 +6,8 @@ import { parseAuthSessionResponse } from './authResponse';
 const PUBLIC_API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const LOCAL_API_BASE_URL = import.meta.env.VITE_API_LOCAL_URL;
 const PRIVATE_API_BASE_URL = import.meta.env.VITE_APP_API_URL || PUBLIC_API_BASE_URL;
+/** 업무노트 서버(wit-worknote-be) — 관리자 웹 토큰을 그대로 보낸다. */
+const WORKNOTE_API_BASE_URL = import.meta.env.VITE_WORKNOTE_API_URL;
 const REQUEST_TIMEOUT = 30000;
 /**
  * 파일이 실린 요청(multipart)의 타임아웃 — 2분.
@@ -44,21 +46,25 @@ const createApiInstance = (baseURL: string | undefined, options: AxiosRequestCon
 const publicApi = createApiInstance(PUBLIC_API_BASE_URL);
 const localApi = createApiInstance(LOCAL_API_BASE_URL);
 const privateApi = createApiInstance(PRIVATE_API_BASE_URL);
+const worknoteApi = createApiInstance(WORKNOTE_API_BASE_URL);
 
-privateApi.interceptors.request.use(
-  (config) => {
-    const token = authStoreApi.getAccessToken();
+const attachAccessToken = (instance: AxiosInstance) =>
+  instance.interceptors.request.use(
+    (config) => {
+      const token = authStoreApi.getAccessToken();
 
-    if (token) {
-      const headers = AxiosHeaders.from(config.headers ?? {});
-      headers.set('Authorization', `Bearer ${token}`);
-      config.headers = headers;
-    }
+      if (token) {
+        const headers = AxiosHeaders.from(config.headers ?? {});
+        headers.set('Authorization', `Bearer ${token}`);
+        config.headers = headers;
+      }
 
-    return config;
-  },
-  (error) => Promise.reject(error),
-);
+      return config;
+    },
+    (error) => Promise.reject(error),
+  );
+attachAccessToken(privateApi);
+attachAccessToken(worknoteApi);
 
 let isRefreshing = false;
 let refreshSubscribers: ((token: string) => void)[] = [];
@@ -136,50 +142,54 @@ export async function bootstrapAuthSession(): Promise<boolean> {
   }
 }
 
-privateApi.interceptors.response.use(
-  (response) => response,
-  async (error: AxiosError) => {
-    const { response, config } = error;
+/** 401 이면 토큰을 한 번 갱신하고 같은 요청을 다시 보낸다. 갱신이 안 되면 로그인으로. */
+const retryOnUnauthorized = (instance: AxiosInstance) =>
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error: AxiosError) => {
+      const { response, config } = error;
 
-    if (!response || !config) {
-      return Promise.reject(error);
-    }
+      if (!response || !config) {
+        return Promise.reject(error);
+      }
 
-    if (response.status !== 401 || config._retry) {
-      return Promise.reject(error);
-    }
+      if (response.status !== 401 || config._retry) {
+        return Promise.reject(error);
+      }
 
-    config._retry = true;
+      config._retry = true;
 
-    const refreshToken = authStoreApi.getRefreshToken();
-    if (!refreshToken) {
-      forceLogout();
-      return Promise.reject(error);
-    }
+      const refreshToken = authStoreApi.getRefreshToken();
+      if (!refreshToken) {
+        forceLogout();
+        return Promise.reject(error);
+      }
 
-    if (isRefreshing) {
-      return new Promise((resolve, reject) => {
-        subscribeTokenRefresh((newToken) => {
-          const headers = AxiosHeaders.from(config.headers ?? {});
-          headers.set('Authorization', `Bearer ${newToken}`);
-          config.headers = headers;
-          privateApi(config).then(resolve).catch(reject);
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          subscribeTokenRefresh((newToken) => {
+            const headers = AxiosHeaders.from(config.headers ?? {});
+            headers.set('Authorization', `Bearer ${newToken}`);
+            config.headers = headers;
+            instance(config).then(resolve).catch(reject);
+          });
         });
-      });
-    }
+      }
 
-    try {
-      const newToken = await performTokenRefresh();
-      const headers = AxiosHeaders.from(config.headers ?? {});
-      headers.set('Authorization', `Bearer ${newToken}`);
-      config.headers = headers;
-      return privateApi(config);
-    } catch (refreshError) {
-      forceLogout();
-      return Promise.reject(refreshError);
-    }
-  },
-);
+      try {
+        const newToken = await performTokenRefresh();
+        const headers = AxiosHeaders.from(config.headers ?? {});
+        headers.set('Authorization', `Bearer ${newToken}`);
+        config.headers = headers;
+        return instance(config);
+      } catch (refreshError) {
+        forceLogout();
+        return Promise.reject(refreshError);
+      }
+    },
+  );
+retryOnUnauthorized(privateApi);
+retryOnUnauthorized(worknoteApi);
 
 const unwrap = <T = unknown>(promise: Promise<{ data: T }>) => promise.then((res) => res.data);
 
@@ -204,6 +214,14 @@ export const APIService = {
       unwrap<T>(localApi.patch<T>(url, data, config)),
     delete: <T = unknown>(url: string, config?: AxiosRequestConfig) => unwrap<T>(localApi.delete<T>(url, config)),
   },
+  worknote: {
+    get: <T = unknown>(url: string, config?: AxiosRequestConfig) => unwrap<T>(worknoteApi.get<T>(url, config)),
+    post: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
+      unwrap<T>(worknoteApi.post<T>(url, data, config)),
+    put: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
+      unwrap<T>(worknoteApi.put<T>(url, data, config)),
+    delete: <T = unknown>(url: string, config?: AxiosRequestConfig) => unwrap<T>(worknoteApi.delete<T>(url, config)),
+  },
   private: {
     get: <T = unknown>(url: string, config?: AxiosRequestConfig) => unwrap<T>(privateApi.get<T>(url, config)),
     post: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
@@ -216,4 +234,4 @@ export const APIService = {
   },
 };
 
-export default { public: publicApi, local: localApi, private: privateApi };
+export default { public: publicApi, local: localApi, private: privateApi, worknote: worknoteApi };

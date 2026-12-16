@@ -2,6 +2,7 @@ import styles from './AdminHeader.module.css';
 import { useAuthStore } from '../../stores/authStore';
 import { useGetMe } from '../../hooks/auth-api/useGetMe';
 import { getRoleLabel } from '../../utils/roleAccess';
+import AppSwitch from '../../features/worknote/AppSwitch';
 
 type AdminHeaderProps = {
   collapsed?: boolean;
@@ -29,6 +30,7 @@ export default function AdminHeader({ collapsed = false, onToggleSidebar }: Admi
             {collapsed ? <polyline points="14 9 17 12 14 15" /> : <polyline points="16 9 13 12 16 15" />}
           </svg>
         </button>
+        <AppSwitch />
       </div>
 
       <div className={styles.right}>
