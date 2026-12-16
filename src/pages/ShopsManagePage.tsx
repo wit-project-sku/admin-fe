@@ -52,6 +52,8 @@ export default function ShopsManagePage() {
           onEdit={list.openEdit}
           onDelete={list.openDelete}
           onRowClick={setDetailRow}
+          onToggleActive={list.toggleActive}
+          togglingIds={list.togglingIds}
         />
 
         <Pagination
@@ -101,6 +103,7 @@ export default function ShopsManagePage() {
                 { label: '키오스크', value: detailRow.kioskId },
                 { label: '전화', value: detailRow.tel },
                 { label: '이미지 수', value: `${detailRow.imageCount}장` },
+                { label: '키오스크·앱 노출', value: detailRow.active ? '켜짐' : '꺼짐' },
                 { label: '주소', value: detailRow.address, full: true },
               ]
             : []

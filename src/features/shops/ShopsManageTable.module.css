@@ -1,0 +1,72 @@
+/* 노출(키오스크·앱) 스위치 — 레포 토큰만 쓴다. 켜짐 = accent, 꺼짐 = border-md. */
+.activeCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-md);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  transition: transform 0.15s;
+}
+
+.switchOn {
+  background: var(--accent);
+}
+
+.switchOn::after {
+  transform: translateX(14px);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.activeLabel {
+  min-width: 24px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+/* 꺼진 상점 — 지우지 않고 흐리게만 보여 준다(관리자 웹엔 전부 보인다). */
+.rowInactive > td {
+  color: var(--text-muted);
+}
+
+.rowInactive .shopName {
+  color: var(--text-muted);
+}
+
+.rowInactive .thumb {
+  opacity: 0.45;
+}
+
+.shopName {
+  color: #1e293b;
+}
