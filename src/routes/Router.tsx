@@ -94,7 +94,7 @@ function RoleGuard({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Dashboard dispatcher: ROLE_USER sees a dedicated 위드마켓 dashboard, ROLE_ADMIN sees the full dashboard. */
+/** Dashboard dispatcher: ROLE_USER sees a dedicated 위드마켓 dashboard; staff roles (ADMIN·EMPLOYEE·DEVELOPER) see the full dashboard. */
 function RoleAwareDashboard() {
   const { data: me } = useGetMe();
   if (me?.role === ROLE_USER) return <WithMarketDashboardPage />;
