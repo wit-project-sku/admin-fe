@@ -3,6 +3,7 @@ import type { LotteEventDto } from '../../hooks/lotte-event-api/lotteEventTypes'
 import s from '../lotte/Lotte.module.css';
 import { formatDateTime } from '../lotte/lotteFormat';
 import {
+  LOTTE_EVENT_CATEGORY_LABEL,
   LOTTE_EVENT_KIND_LABEL,
   LOTTE_EVENT_STATUS_BADGE,
   LOTTE_EVENT_STATUS_LABEL,
@@ -21,7 +22,7 @@ type Props = {
 
 const COL_COUNT = 8;
 
-/** 건물 이벤트 목록. 행을 누르면 수정, 오른쪽 버튼으로 수정·삭제. */
+/** 롯데 이벤트 목록. 행을 누르면 수정, 오른쪽 버튼으로 수정·삭제. */
 export function LotteEventsTable({ loading, errorMessage, emptyMessage, rows, branchCodeOf, onEdit, onDelete }: Props) {
   return (
     <div className={shared.tableResponsive}>
@@ -34,8 +35,8 @@ export function LotteEventsTable({ loading, errorMessage, emptyMessage, rows, br
             <th className={shared.th} style={{ width: 72 }}>
               지점
             </th>
-            <th className={shared.th} style={{ width: 150 }}>
-              건물
+            <th className={shared.th} style={{ width: 96 }}>
+              카테고리
             </th>
             <th className={shared.th} style={{ width: 128 }}>
               종류
@@ -84,7 +85,9 @@ export function LotteEventsTable({ loading, errorMessage, emptyMessage, rows, br
                     <span className={LOTTE_EVENT_STATUS_BADGE[status]}>{LOTTE_EVENT_STATUS_LABEL[status]}</span>
                   </td>
                   <td className={`${shared.td} ${shared.tdMono} ${s.nowrap}`}>{branchCodeOf(row.kioskId)}</td>
-                  <td className={`${shared.td} ${s.nowrap}`}>{row.building}</td>
+                  <td className={`${shared.td} ${s.nowrap}`}>
+                    {LOTTE_EVENT_CATEGORY_LABEL[row.eventCategory] ?? row.eventCategory}
+                  </td>
                   <td className={`${shared.td} ${shared.tdMono} ${s.nowrap}`}>{LOTTE_EVENT_KIND_LABEL[row.kind] ?? row.kind}</td>
                   <td className={`${shared.td} ${s.titleCell}`}>
                     <span className={s.titleText} title={row.title}>

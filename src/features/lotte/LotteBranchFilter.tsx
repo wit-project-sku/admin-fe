@@ -7,7 +7,7 @@ type Props = {
   branches: LotteBranch[];
 };
 
-/** 지점 선택 — 전체 · W011 · W012 · W013. 코드만 보이고 이름은 툴팁. 서버에 없는 지점은 흐리게. */
+/** 지점 선택 — 전체 · W012 · W013 · W014. 코드만 보이고 이름은 툴팁. 서버에 없는 지점은 흐리게. */
 export function LotteBranchFilter({ value, onChange, branches }: Props) {
   const options: { key: BranchValue; label: string; title: string; missing: boolean }[] = [
     { key: '', label: '전체', title: '롯데 전체 지점', missing: false },

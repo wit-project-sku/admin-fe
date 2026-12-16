@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { APIService } from '../../utils/axios';
+import { buildDataImageMultipart } from '../../utils/formDataBuilder';
 import type { LotteEventDto, LotteEventListParams, LotteEventRequest } from './lotteEventTypes';
 
 const BASE = '/admin/lotte/events';
@@ -14,7 +15,7 @@ type PageData<T> = { content: T[]; totalElements: number; totalPages: number; la
 
 const dataOf = <T>(res: unknown): T | null => ((res as { data?: T } | null)?.data ?? null) as T | null;
 
-/** GET `/admin/lotte/events` — 시작일이 늦은 순. 지점·건물·상태는 선택, 함께 주면 AND. */
+/** GET `/admin/lotte/events` — 시작일이 늦은 순. 지점·상태는 선택, 함께 주면 AND. */
 export const useLotteEventList = (params: LotteEventListParams, enabled = true) => {
   const { data, isPending, isError, error } = useQuery({
     queryKey: lotteEventKeys.list(params),
@@ -29,7 +30,6 @@ export const useLotteEventList = (params: LotteEventListParams, enabled = true) 
             pageNum: params.pageNum,
             pageSize: params.pageSize,
             ...(params.kioskId ? { kioskId: params.kioskId } : {}),
-            ...(params.building ? { building: params.building } : {}),
             ...(params.status ? { status: params.status } : {}),
           },
         }),
@@ -49,10 +49,15 @@ export const useLotteEventMutations = () => {
   const qc = useQueryClient();
   const invalidate = () => qc.invalidateQueries({ queryKey: lotteEventKeys.all });
 
-  /** POST `/admin/lotte/events` · PUT `/admin/lotte/events/{id}` */
+  /** POST `/admin/lotte/events` · PUT `/admin/lotte/events/{id}` — multipart(data + 대표 사진 image) */
   const save = useMutation({
-    mutationFn: ({ id, body }: { id: number | null; body: LotteEventRequest }) =>
-      id == null ? APIService.private.post(BASE, body) : APIService.private.put(`${BASE}/${id}`, body),
+    mutationFn: ({ id, body, image }: { id: number | null; body: LotteEventRequest; image: File | null }) => {
+      const form = buildDataImageMultipart(body, image);
+      const config = { headers: { 'Content-Type': 'multipart/form-data' } };
+      return id == null
+        ? APIService.private.post(BASE, form, config)
+        : APIService.private.put(`${BASE}/${id}`, form, config);
+    },
     onSuccess: invalidate,
   });
 

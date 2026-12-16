@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import { useGetKiosks } from '../../hooks/useGetKiosks';
 
 /**
- * 롯데 키오스크 3개 지점. 화면에는 키오스크 id 가 아니라 이름 앞 코드(W011…)로 보여 준다.
- * 이름은 키오스크 앱(kioskLocations.ts)과 같다.
+ * 롯데 키오스크 3개 지점(설치 확정). 화면에는 키오스크 id 가 아니라 이름 앞 코드(W012…)로 보여 준다.
+ * 코드는 서버 키오스크 이름 앞 코드와 같아야 한다 — `#W012-송파구=롯데월드몰` · `#W013-동대문구=롯데백화점 청량리점` ·
+ * `#W014-마포구=롯데시네마 홍대입구`(2026-12 재번호 뒤. W011 은 제주 세계자연유산본부다).
  */
 export const LOTTE_BRANCHES = [
-  { code: 'W011', name: '롯데월드몰', cinemaHints: ['월드타워', '월드몰', 'WORLD'] },
-  { code: 'W012', name: '롯데백화점 청량리점', cinemaHints: ['청량리', 'CHEONGNYANGNI'] },
-  { code: 'W013', name: '롯데백화점 건대스타시티점', cinemaHints: ['건대', 'KONKUK', 'GUNDAE'] },
+  { code: 'W012', name: '롯데월드몰', cinemaHints: ['월드타워', '월드몰', 'WORLD'] },
+  { code: 'W013', name: '롯데백화점 청량리점', cinemaHints: ['청량리', 'CHEONGNYANGNI'] },
+  { code: 'W014', name: '롯데시네마 홍대입구', cinemaHints: ['홍대', 'HONGDAE', 'HONGIK'] },
 ] as const;
 
 /**
@@ -38,7 +39,7 @@ export type LotteBranch = {
   kioskId: number | null;
 };
 
-/** `#W011-롯데=월드몰` → `W011` */
+/** `#W012-송파구=롯데월드몰` → `W012` */
 export const kioskCodeOf = (name?: string | null): string | null => {
   const m = /^\s*#?(W\d{3})/i.exec(name ?? '');
   return m ? m[1]!.toUpperCase() : null;
@@ -69,5 +70,5 @@ export function useLotteBranches() {
   return { branches, byCode, byKioskId, isLoading };
 }
 
-/** `W011 롯데월드몰` */
+/** `W012 롯데월드몰` */
 export const branchLabel = (b: { code: string; name: string }) => `${b.code} ${b.name}`;

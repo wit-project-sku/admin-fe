@@ -1,4 +1,4 @@
-// 건물 이벤트(롯데 키오스크 '건물 안내 › 이벤트') — 지점·건물별 이벤트를 등록·수정·삭제한다. 기능 가이드 5절 '건물 구분 칸'.
+// 롯데 이벤트(롯데 키오스크 '이벤트' 화면) — 지점별 이벤트를 등록·수정·삭제한다. 다른 지점 행사와 같은 정보(사진·설명·지도 위치)를 담는다.
 import shared from '@commons/shared.module.css';
 import Pagination from '@components/common/Pagination';
 import s from '../features/lotte/Lotte.module.css';
@@ -18,7 +18,7 @@ export default function LotteEventManagePage() {
         <div>
           <h1 className={shared.pageTitle}>건물 이벤트</h1>
           <p className={shared.pageSubtitle}>
-            Building Events · 키오스크 건물 안내에 건물별로 나오며, 종료일이 지나면 내려갑니다
+            Building Events · 키오스크 이벤트 화면에 지점별로 나오며, 종료일이 지나면 내려갑니다
           </p>
         </div>
         <button type='button' className={shared.btnPrimary} onClick={p.openCreate}>
@@ -30,24 +30,6 @@ export default function LotteEventManagePage() {
         <div className={shared.cardHead}>
           <div className={s.toolbarLeft}>
             <LotteBranchFilter value={p.branch} onChange={p.setBranch} branches={p.branches} />
-            {p.showBuildingFilter ? (
-              <div className={s.segmentGroup}>
-                <span className={s.segmentLabel}>건물</span>
-                <div className={s.segment} role='group' aria-label='건물'>
-                  {['', ...p.buildingOptions].map((b) => (
-                    <button
-                      key={b || 'all'}
-                      type='button'
-                      className={`${s.segBtn} ${p.building === b ? s.segActive : ''}`}
-                      aria-pressed={p.building === b}
-                      onClick={() => p.setBuilding(b)}
-                    >
-                      {b || '전체'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
             <div className={s.segmentGroup}>
               <span className={s.segmentLabel}>상태</span>
               <div className={s.segment} role='tablist' aria-label='상태'>

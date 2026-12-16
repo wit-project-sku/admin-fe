@@ -3,13 +3,12 @@ import { isAxiosError } from 'axios';
 import { useLotteEventList } from '../../hooks/lotte-event-api/useLotteEvents';
 import type { LotteEventDto } from '../../hooks/lotte-event-api/lotteEventTypes';
 import { useLotteBranches, type LotteBranchFilter } from '../lotte/lotteBranches';
-import { LOTTE_BUILDINGS, LOTTE_EVENT_MESSAGES, LOTTE_EVENT_PAGE_SIZE, type LotteEventTab } from './lotteEventConfig';
+import { LOTTE_EVENT_MESSAGES, LOTTE_EVENT_PAGE_SIZE, type LotteEventTab } from './lotteEventConfig';
 
-/** 건물 이벤트 — 지점·건물·상태 탭·페이지, 등록/수정 창, 삭제 창. */
+/** 롯데 이벤트 — 지점·상태 탭·페이지, 등록/수정 창, 삭제 창. */
 export function useLotteEventPage() {
   const { branches, byCode, byKioskId } = useLotteBranches();
   const [branch, setBranch] = useState<LotteBranchFilter>('');
-  const [building, setBuilding] = useState('');
   const [tab, setTab] = useState<LotteEventTab>('ONGOING');
   const [page, setPage] = useState(1);
   /** null = 닫힘, 'new' = 등록, 그 밖 = 수정할 이벤트 */
@@ -19,14 +18,10 @@ export function useLotteEventPage() {
   const selected = branch ? byCode.get(branch) : undefined;
   const kioskId = selected?.kioskId ?? undefined;
   const branchMissing = branch !== '' && kioskId == null;
-  /** 건물 칩은 건물이 둘 이상인 지점(월드몰)을 골랐을 때만 */
-  const buildingOptions = branch ? LOTTE_BUILDINGS[branch] : [];
-  const showBuildingFilter = buildingOptions.length > 1;
 
   const list = useLotteEventList(
     {
       kioskId,
-      building: showBuildingFilter && building ? building : undefined,
       status: tab === 'ALL' ? undefined : tab,
       pageNum: page,
       pageSize: LOTTE_EVENT_PAGE_SIZE,
@@ -34,8 +29,7 @@ export function useLotteEventPage() {
     !branchMissing,
   );
 
-  useEffect(() => setBuilding(''), [branch]);
-  useEffect(() => setPage(1), [branch, building, tab]);
+  useEffect(() => setPage(1), [branch, tab]);
   useEffect(() => setPage((p) => Math.min(Math.max(1, p), list.totalPages)), [list.totalPages]);
 
   const notReady = isAxiosError(list.error) && list.error.response?.status === 404;
@@ -47,10 +41,6 @@ export function useLotteEventPage() {
     branch,
     setBranch,
     branchMissing,
-    building,
-    setBuilding,
-    buildingOptions,
-    showBuildingFilter,
     tab,
     setTab,
     page,
