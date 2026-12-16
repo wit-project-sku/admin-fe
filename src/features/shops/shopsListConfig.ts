@@ -5,4 +5,5 @@ export const SHOP_TABLE_MESSAGES = {
   empty: '등록된 상점이 없습니다.',
   selectKiosk: '키오스크(지역)를 먼저 선택해 주세요.',
   deleteFailed: '삭제 실패',
+  toggleActiveFailed: '노출 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.',
 } as const;

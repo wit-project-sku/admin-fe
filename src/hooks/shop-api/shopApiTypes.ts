@@ -58,3 +58,8 @@ export type ShopImageItem = {
   imageUrl: string;
   sortOrder?: number;
 };
+
+/** PATCH `/admin/shops/:id/active` 본문. false 면 키오스크·앱에서 숨긴다(관리자 웹에는 그대로 보인다). */
+export type ShopActiveBody = {
+  active: boolean;
+};

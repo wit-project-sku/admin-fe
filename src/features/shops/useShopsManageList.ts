@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useGetAllShops } from '../../hooks/shop-api/useGetAllShops';
 import { useDeleteShop } from '../../hooks/shop-api/useDeleteShop';
+import { useToggleShopActive } from '../../hooks/shop-api/useToggleShopActive';
 import { useGetKiosks } from '../../hooks/useGetKiosks';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { extractPaginatedResult } from '../../utils/queryHelpers';
@@ -45,6 +46,9 @@ export function useShopsManageList() {
   });
   const { content: shops, totalPages, totalElements: totalCount } = extractPaginatedResult(data);
   const { deleteShopAsync } = useDeleteShop();
+  const { toggleShopActiveAsync } = useToggleShopActive();
+  // 요청 중인 상점 id — 같은 행을 연달아 눌러 요청이 엇갈리지 않게 그동안 스위치를 잠근다.
+  const [togglingIds, setTogglingIds] = useState<ReadonlySet<string>>(() => new Set());
 
   const displayedShops = useMemo(
     () => (shops as unknown[]).map(mapShopListItemToRow),
@@ -95,6 +99,27 @@ export function useShopsManageList() {
     }
   }, [selectedShop, deleteShopAsync, refetch]);
 
+  // 확인 없이 바로 바꾼다(다시 누르면 되돌아가므로). 화면은 캐시를 먼저 고치고, 실패하면 훅이 되돌린다.
+  const toggleActive = useCallback(
+    async (s: ShopRow) => {
+      const key = String(s.id);
+      if (s.id === '' || togglingIds.has(key)) return;
+      setTogglingIds((prev) => new Set(prev).add(key));
+      try {
+        await toggleShopActiveAsync({ shopId: s.id, active: !s.active });
+      } catch {
+        alert(SHOP_TABLE_MESSAGES.toggleActiveFailed);
+      } finally {
+        setTogglingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(key);
+          return next;
+        });
+      }
+    },
+    [togglingIds, toggleShopActiveAsync],
+  );
+
   return {
     selectedKioskId,
     kioskOptions,
@@ -120,6 +145,8 @@ export function useShopsManageList() {
     openEdit,
     openDelete,
     confirmDelete,
+    toggleActive,
+    togglingIds,
     refetch,
   };
 }

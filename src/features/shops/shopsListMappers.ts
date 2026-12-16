@@ -15,6 +15,8 @@ export type ShopRow = {
   tel?: string;
   imageUrl?: string;
   imageCount: number;
+  /** 키오스크·앱 노출 여부. 응답에 없으면(서버 배포 전) 켜진 것으로 본다. */
+  active: boolean;
   /**
    * 전체 상점 응답 원본. 관리자 단건 조회 API가 없어 목록 응답(ShopResponse 전체)을
    * 그대로 보관했다가 수정 폼을 채우는 데 사용한다.
@@ -24,7 +26,7 @@ export type ShopRow = {
 
 export function mapShopListItemToRow(raw: unknown): ShopRow {
   if (raw == null || typeof raw !== 'object') {
-    return { id: '', name: '-', imageCount: 0, raw: {} };
+    return { id: '', name: '-', imageCount: 0, active: true, raw: {} };
   }
   const o = raw as Record<string, unknown>;
 
@@ -49,6 +51,7 @@ export function mapShopListItemToRow(raw: unknown): ShopRow {
     : [];
   const imageUrl = images.find((im) => im.imageUrl)?.imageUrl;
   const imageCount = images.filter((im) => im.imageUrl).length;
+  const active = o.active !== false;
 
   return {
     id,
@@ -59,6 +62,7 @@ export function mapShopListItemToRow(raw: unknown): ShopRow {
     tel,
     imageUrl,
     imageCount,
+    active,
     raw: o,
   };
 }
