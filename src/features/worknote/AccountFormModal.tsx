@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateUser } from '../../hooks/user-api/useCreateUser';
-import type { UserListItem } from '../../hooks/user-api/useGetUsers';
+import type { AdminUserRole, UserListItem } from '../../hooks/user-api/useGetUsers';
 import { useUpdateUser } from '../../hooks/user-api/useUpdateUser';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import WnModal from './WnModal';
@@ -15,10 +15,21 @@ const USERNAME = /^[A-Za-z0-9]{4,20}$/;
 const PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*?&])[A-Za-z\d$@!%*?&]{8,20}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
 
-type Props = { user?: UserListItem; onClose: () => void; onCreated?: () => void };
+/** 관리자 정원 — admin-be UserServiceImpl.MAX_ADMINS 와 같게 */
+export const MAX_ADMINS = 2;
 
-/** 팀원 계정 만들기·고치기 — 역할은 언제나 팀원(ROLE_EMPLOYEE). 아이디는 바꿀 수 없다. */
-export default function AccountFormModal({ user, onClose, onCreated }: Props) {
+type Props = {
+  user?: UserListItem;
+  /** 삭제하지 않은 관리자 수(사용 안 함 포함) */
+  adminCount: number;
+  /** 로그인한 내 계정 id — 내 권한은 바꿀 수 없다 */
+  meId?: number;
+  onClose: () => void;
+  onCreated?: () => void;
+};
+
+/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자(관리자는 2명까지, 내 권한은 못 바꿈). 아이디는 바꿀 수 없다. */
+export default function AccountFormModal({ user, adminCount, meId, onClose, onCreated }: Props) {
   const qc = useQueryClient();
   const { createUserAsync, isPending: creating } = useCreateUser();
   const { updateUserAsync, isPending: updating } = useUpdateUser();
@@ -29,6 +40,9 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState(phoneDigits(user?.phoneNumber));
   const [active, setActive] = useState(user?.isActive ?? true);
+  const [role, setRole] = useState<AdminUserRole>(user?.role ?? 'ROLE_EMPLOYEE');
+  const isMe = !!user && user.userId === meId;
+  const seatFull = adminCount >= MAX_ADMINS && user?.role !== 'ROLE_ADMIN';
   const [err, setErr] = useState('');
 
   const save = async () => {
@@ -46,6 +60,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
             email: email.trim(),
             phoneNumber: phone,
             isActive: active,
+            ...(role !== user.role ? { role } : {}),
             ...(pw ? { password: pw } : {}),
           },
         });
@@ -56,7 +71,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
           email: email.trim(),
           password: pw,
           phoneNumber: phone,
-          role: 'ROLE_EMPLOYEE',
+          role,
         });
         onCreated?.();
       }
@@ -143,6 +158,36 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
           placeholder="01012345678 ('-' 없이)"
           onChange={(e) => setPhone(phoneDigits(e.target.value))}
         />
+        <span className={s.fL}>권한</span>
+        <div>
+          <div className={`${s.seg} ${s.segDark}`}>
+            <button
+              type='button'
+              className={role === 'ROLE_EMPLOYEE' ? s.on : ''}
+              onClick={() => setRole('ROLE_EMPLOYEE')}
+              disabled={isMe}
+            >
+              팀원
+            </button>
+            <button
+              type='button'
+              className={role === 'ROLE_ADMIN' ? s.on : ''}
+              onClick={() => setRole('ROLE_ADMIN')}
+              disabled={isMe || seatFull}
+            >
+              관리자
+            </button>
+          </div>
+          <p className={s.note}>
+            {isMe
+              ? '내 계정의 권한은 바꿀 수 없습니다'
+              : seatFull
+                ? `관리자는 ${MAX_ADMINS}명까지 둘 수 있습니다 · 지금 ${adminCount}명`
+                : role === 'ROLE_ADMIN'
+                  ? '팀원 계정 탭과 모든 팀원 정보를 볼 수 있습니다'
+                  : '업무노트와 관리자 웹을 쓰고, 팀원 계정 관리는 할 수 없습니다'}
+          </p>
+        </div>
         {user && (
           <>
             <span className={s.fL}>상태</span>
