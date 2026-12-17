@@ -1,12 +1,17 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { useGetAllShops } from '../../hooks/shop-api/useGetAllShops';
+import { useGetKioskShops } from '../../hooks/shop-api/useGetKioskShops';
 import { useDeleteShop } from '../../hooks/shop-api/useDeleteShop';
 import { useToggleShopActive } from '../../hooks/shop-api/useToggleShopActive';
 import { useGetKiosks } from '../../hooks/useGetKiosks';
-import { useDebouncedValue } from '../../hooks/useDebouncedValue';
-import { extractPaginatedResult } from '../../utils/queryHelpers';
 import { unwrapList } from '../../utils/unwrapApi';
 import { mapShopListItemToRow, type ShopRow } from './shopsListMappers';
+import {
+  ALL_CATEGORY_KEY,
+  buildCategoryOptions,
+  filterShops,
+  type ShopActiveFilterKey,
+  type ShopSortKey,
+} from './shopsListFilters';
 import { SHOP_PAGE_SIZE, SHOP_TABLE_MESSAGES } from './shopsListConfig';
 
 export type KioskOption = { key: string; label: string };
@@ -14,7 +19,9 @@ export type KioskOption = { key: string; label: string };
 export function useShopsManageList() {
   const [selectedKioskId, setSelectedKioskId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const [sort, setSort] = useState<ShopSortKey>('default');
+  const [category, setCategory] = useState(ALL_CATEGORY_KEY);
+  const [activeFilter, setActiveFilter] = useState<ShopActiveFilterKey>('all');
   const [page, setPage] = useState(1);
 
   const [showManageModal, setShowManageModal] = useState(false);
@@ -38,34 +45,58 @@ export function useShopsManageList() {
     }
   }, [kioskOptions, selectedKioskId]);
 
-  const { data, isLoading, error, refetch } = useGetAllShops({
-    kioskId: selectedKioskId,
-    keyword: debouncedSearch,
-    pageNum: page,
-    pageSize: SHOP_PAGE_SIZE,
-  });
-  const { content: shops, totalPages, totalElements: totalCount } = extractPaginatedResult(data);
+  const { data, isLoading, error, refetch } = useGetKioskShops(
+    selectedKioskId,
+    sort === 'default' ? undefined : sort,
+  );
   const { deleteShopAsync } = useDeleteShop();
   const { toggleShopActiveAsync } = useToggleShopActive();
   // 요청 중인 상점 id — 같은 행을 연달아 눌러 요청이 엇갈리지 않게 그동안 스위치를 잠근다.
   const [togglingIds, setTogglingIds] = useState<ReadonlySet<string>>(() => new Set());
 
+  const allShops = useMemo(() => (data?.data?.content ?? []).map(mapShopListItemToRow), [data]);
+  const categoryOptions = useMemo(() => buildCategoryOptions(allShops), [allShops]);
+  // 고른 카테고리의 마지막 상점을 지우거나 옮기면 버튼이 사라지므로 '전체'로 본다.
+  const selectedCategory = categoryOptions.some((o) => o.key === category) ? category : ALL_CATEGORY_KEY;
+
+  const filteredShops = useMemo(
+    () => filterShops(allShops, { category: selectedCategory, active: activeFilter, keyword: search }),
+    [allShops, selectedCategory, activeFilter, search],
+  );
+  const totalCount = filteredShops.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / SHOP_PAGE_SIZE));
+  // 삭제·노출 전환으로 목록이 줄면 마지막 페이지로 맞춘다.
+  const currentPage = Math.min(page, totalPages);
   const displayedShops = useMemo(
-    () => (shops as unknown[]).map(mapShopListItemToRow),
-    [shops],
+    () => filteredShops.slice((currentPage - 1) * SHOP_PAGE_SIZE, currentPage * SHOP_PAGE_SIZE),
+    [filteredShops, currentPage],
   );
 
-  // 키오스크 변경 또는 검색어 변경 시 1페이지로.
-  useEffect(() => {
-    setPage(1);
-  }, [selectedKioskId, debouncedSearch]);
-
-  useEffect(() => {
-    setPage((p) => Math.min(Math.max(1, p), totalPages));
-  }, [totalPages]);
-
+  // 조건이 바뀌면 1페이지로.
   const setKiosk = useCallback((key: string) => {
     setSelectedKioskId(Number(key));
+    setCategory(ALL_CATEGORY_KEY); // 카테고리 종류는 키오스크마다 다르다.
+    setPage(1);
+  }, []);
+
+  const changeSearch = useCallback((value: string) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const changeSort = useCallback((key: string) => {
+    setSort(key as ShopSortKey);
+    setPage(1);
+  }, []);
+
+  const changeCategory = useCallback((key: string) => {
+    setCategory(key);
+    setPage(1);
+  }, []);
+
+  const changeActiveFilter = useCallback((key: string) => {
+    setActiveFilter(key as ShopActiveFilterKey);
+    setPage(1);
   }, []);
 
   const openCreate = useCallback(() => {
@@ -125,13 +156,21 @@ export function useShopsManageList() {
     kioskOptions,
     setKiosk,
     search,
-    setSearch,
-    page,
+    setSearch: changeSearch,
+    sort,
+    setSort: changeSort,
+    category: selectedCategory,
+    categoryOptions,
+    setCategory: changeCategory,
+    activeFilter,
+    setActiveFilter: changeActiveFilter,
+    page: currentPage,
     setPage,
     loading: isLoading || (kiosksLoading && selectedKioskId == null),
     hasError: Boolean(error),
     noKiosk: !kiosksLoading && kioskOptions.length === 0,
     displayedShops,
+    emptyMessage: allShops.length > 0 ? SHOP_TABLE_MESSAGES.noMatch : SHOP_TABLE_MESSAGES.empty,
     totalPages,
     totalCount,
     showManageModal,
