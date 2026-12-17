@@ -85,7 +85,7 @@ export default function AccountsTab() {
         </div>
         <input
           className={`${s.input} ${a.search}`}
-          placeholder='이름 · 아이디 찾기'
+          placeholder='이름, 아이디로 검색'
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -99,8 +99,7 @@ export default function AccountsTab() {
             <th style={{ width: 160 }}>아이디</th>
             <th style={{ width: 100 }}>권한</th>
             <th style={{ width: 120 }}>직위</th>
-            <th style={{ width: 130 }}>입사일</th>
-            <th>팀원 정보</th>
+            <th>입사일</th>
             <th style={{ width: 110 }}>상태</th>
             <th style={{ width: 200 }} />
           </tr>
@@ -127,14 +126,9 @@ export default function AccountsTab() {
               <td>{info.get(u.userId)?.position ?? '—'}</td>
               <td className={s.num}>{dotDate(info.get(u.userId)?.joinedOn) ?? '—'}</td>
               <td>
-                <span className={info.get(u.userId)?.filled ? a.stOn : a.stOff}>
-                  {info.get(u.userId)?.filled ? '입력함' : '아직 안 씀'}
-                </span>
-              </td>
-              <td>
                 <span className={u.isActive ? a.stOn : a.stOff}>{u.isActive ? '사용 중' : '사용 안 함'}</span>
               </td>
-              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+              <td className={a.acts} onClick={(e) => e.stopPropagation()}>
                 {delTarget === u.userId ? (
                   <>
                     <button type='button' className={s.act} onClick={() => setDelTarget(null)}>
@@ -173,18 +167,13 @@ export default function AccountsTab() {
           ))}
           {!isLoading && list.length === 0 && (
             <tr>
-              <td colSpan={8} className={s.note}>
+              <td colSpan={7} className={s.note}>
                 {q ? '찾은 계정이 없습니다' : '계정이 없습니다'}
               </td>
             </tr>
           )}
         </tbody>
       </table>
-      <p className={`${s.note} ${a.foot}`}>
-        입점사 계정은 관리자 웹 › 사용자 관리에서 다룹니다. 사용 안 함 · 삭제한 팀원은 로그인할 수 없고 팀원별로
-        조회에서 빠집니다. 쓴 기록은 남으며, 삭제한 팀원의 기록은 프로젝트 보기에서 관리자가 지울 수 있습니다. 삭제는
-        되돌릴 수 없습니다
-      </p>
       {open != null && <StaffProfilePanel userId={open} onClose={() => setOpen(null)} />}
       {form && (
         <AccountFormModal

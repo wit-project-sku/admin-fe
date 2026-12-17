@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useTimeline, useUrgent, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
+import { useRangeTodos, useTimeline, useUrgent, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import type { ProjectStatus, WnUrgentRow } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
-import Timeline from './Timeline';
-import { buildCols } from './timelineCols';
+import Calendar from './Calendar';
 import TodoItem from './TodoItem';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
@@ -14,6 +13,7 @@ import {
   addMonths,
   firstOfMonth,
   firstOfYear,
+  lastOfMonth,
   longDate,
   rangeLabel,
   sundayOf,
@@ -24,7 +24,6 @@ import { STATUS_LABEL } from './worknoteFormat';
 import p from './ProjectsTab.module.css';
 import s from './worknote.module.css';
 
-const COL_W: Record<View, number> = { day: 400, week: 120, month: 34, year: 72 };
 const STATUS_TABS: { label: string; value?: ProjectStatus }[] = [
   { label: '진행 중', value: 'IN_PROGRESS' },
   { label: '보류', value: 'ON_HOLD' },
@@ -43,7 +42,7 @@ const step = (v: View, d: string, n: number) =>
         ? addMonths(d, n)
         : addMonths(d, 12 * n);
 
-/** 프로젝트 탭 — 기간 타임라인(보기: 일·주·월·년) + 아래에 내 급한 업무. 프로젝트는 보기 전용. */
+/** 프로젝트 탭 — 캘린더(보기: 일·주·월·년) + 아래에 내 급한 업무. 프로젝트는 보기 전용. */
 export default function ProjectsTab() {
   const today = todayKst();
   const [view, setView] = useState<View>('week');
@@ -55,13 +54,23 @@ export default function ProjectsTab() {
   const dq = useDebounced(q);
 
   const from = startOf(view, anchor);
-  const cols = useMemo(() => buildCols(view, from, weekends), [view, from, weekends]);
-  const to = view === 'year' ? cols[11].to : cols.length ? cols[cols.length - 1].to : from;
-  const hol = useHolidayMap(from, to);
-  const timeline = useTimeline({ from, to, status: STATUS_TABS[statusIdx].value, q: dq });
+  // 월 보기는 앞뒤 달 날짜가 섞인 주까지 받는다
+  const [qFrom, qTo] =
+    view === 'day'
+      ? [from, from]
+      : view === 'week'
+        ? [from, addDays(from, 6)]
+        : view === 'month'
+          ? [sundayOf(from), addDays(sundayOf(lastOfMonth(from)), 6)]
+          : [from, lastOfMonth(addMonths(from, 11))];
+  const hol = useHolidayMap(qFrom, qTo);
+  const filter = { from: qFrom, to: qTo, status: STATUS_TABS[statusIdx].value, q: dq };
+  const timeline = useTimeline(filter);
+  const todos = useRangeTodos(filter);
   const urgent = useUrgent();
   const list = timeline.data ?? [];
   const atToday = from === startOf(view, today);
+  const err = timeline.error ?? todos.error;
 
   const label =
     view === 'day'
@@ -75,8 +84,29 @@ export default function ProjectsTab() {
 
   return (
     <>
-      <div className={s.head}>
-        <div className={p.calnav}>
+      <div className={s.filters}>
+        <div className={s.seg}>
+          {STATUS_TABS.map((t, i) => (
+            <button key={t.label} type='button' className={i === statusIdx ? s.on : ''} onClick={() => setStatusIdx(i)}>
+              {t.value && <i className={`${p.sdot} ${p[`sd_${t.value}`]}`} />}
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <span className={s.note}>
+          등록된 프로젝트 : <b className={`${s.num} ${p.strong}`}>{list.length}</b>개
+        </span>
+        <input
+          className={`${s.input} ${p.search}`}
+          placeholder='이름, 프로젝트명, 할 일 이름으로 검색'
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+
+      {err && <p className={s.errorBox}>{worknoteErrorMessage(err)}</p>}
+      <section className={p.cal}>
+        <div className={p.tool}>
           <button type='button' className={s.btn} onClick={() => setAnchor(today)} disabled={atToday}>
             오늘
           </button>
@@ -97,42 +127,24 @@ export default function ProjectsTab() {
             <ChevronRight className={s.icon} />
           </button>
           <span className={`${p.lbl} ${s.num}`}>{label}</span>
+          <span className={s.spacer} />
+          <ViewMenu view={view} weekends={weekends} onView={setView} onWeekends={setWeekends} />
         </div>
-        <span className={s.spacer} />
-        <ViewMenu view={view} weekends={weekends} onView={setView} onWeekends={setWeekends} />
-      </div>
-
-      <div className={s.filters}>
-        <div className={s.seg}>
-          {STATUS_TABS.map((t, i) => (
-            <button key={t.label} type='button' className={i === statusIdx ? s.on : ''} onClick={() => setStatusIdx(i)}>
-              {t.value && <i className={`${p.sdot} ${p[`sd_${t.value}`]}`} />}
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <span className={s.note}>
-          <b className={`${s.num} ${p.strong}`}>{list.length}</b>개
-        </span>
-        <input
-          className={`${s.input} ${p.search}`}
-          placeholder='이름 · 프로젝트 · 할 일'
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
+        <Calendar
+          view={view}
+          from={from}
+          weekends={weekends}
+          projects={list}
+          todos={todos.data ?? []}
+          today={today}
+          hol={hol}
+          onOpen={(id) => setSel(sel === id ? null : id)}
+          onGo={(v, d) => {
+            setView(v);
+            setAnchor(d);
+          }}
         />
-      </div>
-
-      {timeline.error && <p className={s.errorBox}>{worknoteErrorMessage(timeline.error)}</p>}
-      <Timeline
-        list={list}
-        cols={cols}
-        year={view === 'year'}
-        colW={COL_W[view]}
-        today={today}
-        hol={hol}
-        selected={sel}
-        onPick={(id) => setSel(sel === id ? null : id)}
-      />
+      </section>
       <div className={p.legend}>
         {(['IN_PROGRESS', 'ON_HOLD', 'DONE'] as const).map((st) => (
           <span key={st}>

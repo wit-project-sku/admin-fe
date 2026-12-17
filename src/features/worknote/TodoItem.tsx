@@ -204,19 +204,22 @@ export default function TodoItem({ todo: t, project: p, today, hol, label, showD
 /** 가중치 1~3 — 클수록 오래 걸리거나 어렵다 */
 export function WeightPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
-    <span className={s.wPick} role='group' aria-label='가중치'>
-      {[1, 2, 3].map((n) => (
-        <button
-          key={n}
-          type='button'
-          className={n === value ? s.on : ''}
-          aria-pressed={n === value}
-          title={`가중치 ${n}${n === 1 ? ' — 가벼움' : n === 3 ? ' — 오래 걸리거나 어려움' : ''}`}
-          onClick={() => onChange(n)}
-        >
-          <Weight n={n} />
-        </button>
-      ))}
+    <span className={s.wGroup} role='group' aria-label='가중치'>
+      <span className={s.wLbl}>가중치</span>
+      <span className={s.wPick}>
+        {[1, 2, 3].map((n) => (
+          <button
+            key={n}
+            type='button'
+            className={n === value ? s.on : ''}
+            aria-pressed={n === value}
+            title={`가중치 ${n}${n === 1 ? ' — 가벼움' : n === 3 ? ' — 오래 걸리거나 어려움' : ''}`}
+            onClick={() => onChange(n)}
+          >
+            <Weight n={n} />
+          </button>
+        ))}
+      </span>
     </span>
   );
 }

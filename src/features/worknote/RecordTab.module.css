@@ -219,13 +219,6 @@
 .itemOn:hover {
   background: var(--wn-sel);
 }
-.urgentBtn {
-  color: #b91c1c;
-  border-color: #fecaca;
-}
-.urgentBtn:hover {
-  background: #fef2f2;
-}
 .gdot {
   display: inline-block;
   width: 8px;
@@ -280,50 +273,6 @@
 .pastBtn:hover {
   color: var(--text-primary);
 }
-.chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  margin-bottom: 10px;
-}
-.dchip {
-  flex: none;
-  width: 52px;
-  height: 48px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-card);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font: inherit;
-  font-size: 11px;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.dchip b {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.dchip:hover {
-  background: var(--bg-muted);
-}
-.dchipOn,
-.dchipOn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-.dchipOn b {
-  color: #fff;
-}
-.dchipOver {
-  box-shadow: 0 0 0 2px #93c5fd;
-}
 .wRow {
   display: flex;
   gap: 8px;
@@ -332,4 +281,8 @@
 .wInput {
   flex: 1;
   min-width: 0;
+}
+.wDate {
+  width: auto;
+  flex: none;
 }

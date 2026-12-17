@@ -40,6 +40,14 @@ export const useTimeline = (p: { from: string; to: string; status?: ProjectStatu
     placeholderData: keepPreviousData,
   });
 
+/** 캘린더 칸에 넣을 할 일 — 프로젝트 목록과 같은 거름(기간·상태·검색) */
+export const useRangeTodos = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
+  useQuery({
+    queryKey: [...WN, 'todos', p],
+    queryFn: () => data(api.get<WnEnvelope<WnTodo[]>>('/todos', { params: { ...p, q: qp(p.q) } })),
+    placeholderData: keepPreviousData,
+  });
+
 export const useHolidays = (from: string, to: string) =>
   useQuery({
     queryKey: [...WN, 'holidays', from, to],
@@ -91,11 +99,6 @@ export type ProjectBody = { title: string; startDate: string; endDate: string; p
 
 export const useCreateProject = () =>
   useWnMutation((body: ProjectBody) => data(api.post<WnEnvelope<WnProject>>('/projects', body)));
-
-export const useCreateUrgent = () =>
-  useWnMutation((body: { title: string; weight: number }) =>
-    data(api.post<WnEnvelope<WnProject>>('/projects/urgent', body)),
-  );
 
 export const useUpdateProject = () =>
   useWnMutation(({ id, body }: { id: number; body: ProjectBody }) =>

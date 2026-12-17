@@ -35,8 +35,12 @@
 .stOff::before {
   background: #94a3b8;
 }
-.foot {
-  margin-top: 12px;
+.acts {
+  text-align: right;
+  white-space: nowrap;
+}
+.acts > button + button {
+  margin-left: 8px;
 }
 .tbl td {
   word-break: break-all;

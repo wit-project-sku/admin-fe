@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Lock, Pencil, Plus, Siren } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Pencil, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMe } from '../../hooks/auth-api/useGetMe';
 import {
@@ -13,7 +13,6 @@ import ProjectFormModal from './ProjectFormModal';
 import StatusButtons from './StatusButtons';
 import TodoItem from './TodoItem';
 import TodoWriter from './TodoWriter';
-import UrgentModal from './UrgentModal';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
 import { dayLabel, isOff, todayKst } from './worknoteDates';
@@ -34,7 +33,6 @@ export default function RecordTab() {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<number | null>(() => Number(params.get('project')) || null);
   const [form, setForm] = useState<FormState>(null);
-  const [urgentOpen, setUrgentOpen] = useState(false);
   const [wday, setWday] = useState(today);
   const [showPast, setShowPast] = useState(false);
   const dq = useDebounced(q);
@@ -109,15 +107,6 @@ export default function RecordTab() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <button
-              type='button'
-              className={`${s.btn} ${r.urgentBtn}`}
-              onClick={() => setUrgentOpen(true)}
-              title='긴급 업무'
-            >
-              <Siren className={s.icon} />
-              긴급
-            </button>
             <button type='button' className={`${s.btn} ${s.primary}`} onClick={() => setForm({ mode: 'new' })}>
               <Plus className={s.icon} />새 프로젝트
             </button>
@@ -223,7 +212,6 @@ export default function RecordTab() {
           onSaved={(id) => setSel(id)}
         />
       )}
-      {urgentOpen && <UrgentModal onClose={() => setUrgentOpen(false)} onSaved={(id) => setSel(id)} />}
     </div>
   );
 }
