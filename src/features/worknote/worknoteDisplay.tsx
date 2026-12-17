@@ -7,7 +7,7 @@ export function ProjectTitle({ p, withDuration = true }: { p: WnProject; withDur
   return (
     <>
       <PriorityChip priority={p.priority} />
-      <span className={s.ptitle} title={titleText(p.ownerName, p.title)}>
+      <span className={s.ptitle} title={titleText(p.ownerName, p.title)} data-ptitle>
         W)WIT={p.ownerName ?? '알 수 없음'}&gt;{p.title}
       </span>
       {p.ownerDeleted && <span className={s.delTag}>삭제된 팀원</span>}
@@ -30,15 +30,15 @@ export function PriorityChip({ priority, always = false }: { priority: Priority;
   );
 }
 
-/** 진행률(완료 가중치 ÷ 전체 가중치). 할 일이 없으면 – */
+/** 진행률(담당자가 직접 정한 값) */
 export function Progress({ p, today, big = false }: { p: WnProject; today: string; big?: boolean }) {
   const tone = toneOf(p, today);
   return (
     <span
       className={`${s.pct} ${s[`pct_${tone}`]} ${big ? s.pctBig : ''} ${s.num}`}
-      title={`진행률 ${p.progress ?? '–'}% · 일정 경과 ${p.schedule}%`}
+      title={`진행률 ${p.progress}% · 일정 경과 ${p.schedule}%`}
     >
-      {p.progress == null ? '–' : `${p.progress}%`}
+      {p.progress}%
     </span>
   );
 }
@@ -50,9 +50,9 @@ export function ProgressBar({ p, today, w }: { p: WnProject; today: string; w?: 
     <span
       className={s.pbar}
       style={w ? { width: w } : undefined}
-      title={`진행률 ${p.progress ?? '–'}% · 일정 경과 ${p.schedule}%`}
+      title={`진행률 ${p.progress}% · 일정 경과 ${p.schedule}%`}
     >
-      <span className={`${s.pbarFill} ${s[`pbar_${tone}`]}`} style={{ width: `${p.progress ?? 0}%` }} />
+      <span className={`${s.pbarFill} ${s[`pbar_${tone}`]}`} style={{ width: `${p.progress}%` }} />
       {p.status !== 'DONE' && <span className={s.pbarNow} style={{ left: `${p.schedule}%` }} />}
     </span>
   );

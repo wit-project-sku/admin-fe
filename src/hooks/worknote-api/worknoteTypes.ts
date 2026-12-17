@@ -19,8 +19,10 @@ export type WnProject = {
   ownerDeleted: boolean;
   /** 내가 지울 수 있는지 — 담당이거나, 담당이 삭제됐고 내가 관리자 */
   canDelete: boolean;
-  /** 완료 가중치 ÷ 전체 가중치(%). 할 일이 없으면 null, 완료 상태면 100 */
-  progress: number | null;
+  /** 담당자가 직접 정한 진행률(0~100, 10 단위). 완료 상태면 100 */
+  progress: number;
+  /** 진행률을 마지막으로 바꾼 날. 한 번도 안 바꿨으면 null */
+  progressUpdatedOn: string | null;
   /** 일정 경과(%) = 시작일부터 오늘까지 지난 업무일 ÷ 전체 업무일 */
   schedule: number;
   /** 기간의 업무일 수(주말·공휴일·회사 휴무 제외) */

@@ -108,7 +108,8 @@
   align-items: center;
   min-width: 0;
 }
-.fcardH:hover span:first-child {
+/* 이름만 강조 — 우선순위 칩 색은 그대로 */
+.fcardH:hover [data-ptitle] {
   color: var(--accent);
 }
 .meta {

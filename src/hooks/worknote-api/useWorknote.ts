@@ -110,6 +110,12 @@ export const useSetStatus = () =>
     data(api.post<WnEnvelope<WnProject & { gatheredTodos: number }>>(`/projects/${id}/status`, { status, remaining })),
   );
 
+/** 진행률 직접 입력(0~100, 10 단위) — 할 일과 무관 */
+export const useSetProgress = () =>
+  useWnMutation(({ id, progress }: { id: number; progress: number }) =>
+    data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/progress`, { progress })),
+  );
+
 export const useDeleteProject = () =>
   useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedTodos: number }>>(`/projects/${id}`)));
 

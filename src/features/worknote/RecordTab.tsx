@@ -6,6 +6,7 @@ import {
   useMoveTodo,
   useMyProjects,
   useProjectDetail,
+  useSetProgress,
   worknoteErrorMessage,
 } from '../../hooks/worknote-api/useWorknote';
 import type { ProjectStatus, WnProject, WnTodo } from '../../hooks/worknote-api/worknoteTypes';
@@ -15,7 +16,7 @@ import TodoItem from './TodoItem';
 import TodoWriter from './TodoWriter';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
-import { dayLabel, isOff, todayKst } from './worknoteDates';
+import { dayLabel, fmtMd, isOff, todayKst } from './worknoteDates';
 import { Progress, ProgressBar, ProjectTitle, Range } from './worknoteDisplay';
 import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import r from './RecordTab.module.css';
@@ -24,6 +25,38 @@ import s from './worknote.module.css';
 type FormState = { mode: 'new' } | { mode: 'edit'; id: number } | null;
 const ORDER: ProjectStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'DONE'];
 const PRO = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+const STEPS = Array.from({ length: 11 }, (_, i) => i * 10);
+
+/** 진행률 직접 입력 — 할 일과 무관하게 담당자가 판단해 10% 단위로 고친다 */
+function ProgressPicker({ id, value }: { id: number; value: number }) {
+  const set = useSetProgress();
+  const [err, setErr] = useState('');
+  return (
+    <label className={r.pgPick}>
+      <span>진행률 바꾸기</span>
+      <select
+        className={`${s.input} ${s.num}`}
+        value={value}
+        disabled={set.isPending}
+        onChange={async (e) => {
+          try {
+            await set.mutateAsync({ id, progress: Number(e.target.value) });
+            setErr('');
+          } catch (x) {
+            setErr(worknoteErrorMessage(x));
+          }
+        }}
+      >
+        {STEPS.map((n) => (
+          <option key={n} value={n}>
+            {n}%
+          </option>
+        ))}
+      </select>
+      {err && <span className={s.fErr}>{err}</span>}
+    </label>
+  );
+}
 
 /** 기록 탭 — 내 프로젝트만. 프로젝트 만들기·수정·상태, 할 일 적기·체크·옮기기는 이 탭에서 한다. */
 export default function RecordTab() {
@@ -161,7 +194,10 @@ export default function RecordTab() {
                     <Progress p={p} today={today} big />
                     <ProgressBar p={p} today={today} w={120} />
                   </span>
-                  <span className={`${s.note} ${s.num}`}>일정 경과 {p.schedule}%</span>
+                  <span className={`${s.note} ${s.num}`}>
+                    일정 경과 {p.schedule}%{p.progressUpdatedOn && ` · ${fmtMd(p.progressUpdatedOn)} 갱신`}
+                  </span>
+                  {p.mine && p.status !== 'DONE' && <ProgressPicker id={p.id} value={p.progress} />}
                 </div>
                 <div className={r.stat}>
                   <span className={r.statL}>남은 업무일</span>

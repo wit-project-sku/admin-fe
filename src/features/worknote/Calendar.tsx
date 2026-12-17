@@ -101,10 +101,10 @@ function Lanes({
                 title={`${titleText(p.ownerName, p.title)} · ${fmtMd(p.startDate)} – ${fmtMd(p.endDate)}`}
                 onClick={() => onOpen(p.id)}
               >
-                <span className={c.fill} style={{ width: `${p.progress ?? 0}%` }} />
+                <span className={c.fill} style={{ width: `${p.progress}%` }} />
                 <PriorityChip priority={p.priority} />
                 <span className={c.bt}>{titleText(p.ownerName, p.title)}</span>
-                <span className={`${c.bp} ${s.num}`}>{p.progress == null ? '–' : `${p.progress}%`}</span>
+                <span className={`${c.bp} ${s.num}`}>{p.progress}%</span>
               </button>
             )),
           )}
