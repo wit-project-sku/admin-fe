@@ -98,6 +98,12 @@
 .end {
   margin-left: auto;
 }
+.ext {
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.5;
+  color: var(--text-muted);
+}
 .icon {
   width: 16px;
   height: 16px;
@@ -105,8 +111,6 @@
 }
 .main {
   padding: 24px 24px 80px;
-  max-width: 1440px;
-  margin: 0 auto;
 }
 .mainFull {
   padding: 0;
