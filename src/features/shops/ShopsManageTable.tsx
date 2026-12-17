@@ -9,6 +9,8 @@ type ShopsManageTableProps = {
   loading: boolean;
   error: boolean;
   rows: ShopRow[];
+  /** 표시할 상점이 없을 때 문구. */
+  emptyMessage?: string;
   onEdit: (shop: ShopRow) => void;
   onDelete: (shop: ShopRow) => void;
   onRowClick?: (shop: ShopRow) => void;
@@ -24,6 +26,7 @@ export function ShopsManageTable({
   loading,
   error,
   rows,
+  emptyMessage = SHOP_TABLE_MESSAGES.empty,
   onEdit,
   onDelete,
   onRowClick,
@@ -65,7 +68,7 @@ export function ShopsManageTable({
           ) : rows.length === 0 ? (
             <tr>
               <td colSpan={COL_COUNT} className={shared.tableStateCell}>
-                {SHOP_TABLE_MESSAGES.empty}
+                {emptyMessage}
               </td>
             </tr>
           ) : (
