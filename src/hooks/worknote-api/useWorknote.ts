@@ -110,8 +110,8 @@ export const useDeleteProject = () =>
   useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)));
 
 export const useCreateEntry = () =>
-  useWnMutation(({ projectId, date, content }: { projectId: number; date: string; content: string }) =>
-    data(api.post<WnEnvelope<WnEntry>>(`/projects/${projectId}/entries`, { date, content })),
+  useWnMutation(({ projectId, workDate, content }: { projectId: number; workDate: string; content: string }) =>
+    data(api.post<WnEnvelope<WnEntry>>(`/projects/${projectId}/entries`, { workDate, content })),
   );
 
 export const useUpdateEntry = () =>
@@ -119,5 +119,4 @@ export const useUpdateEntry = () =>
     data(api.put<WnEnvelope<WnEntry>>(`/entries/${id}`, { content })),
   );
 
-export const useDeleteEntry = () =>
-  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ ok: boolean }>>(`/entries/${id}`)));
+export const useDeleteEntry = () => useWnMutation((id: number) => data(api.delete<WnEnvelope<null>>(`/entries/${id}`)));

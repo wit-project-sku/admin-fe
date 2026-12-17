@@ -98,7 +98,7 @@ export default function MembersTab() {
               <td>
                 {row.lastEntry ? (
                   <span className={m.last}>
-                    <span className={`${s.num} ${s.note}`}>{fmtMd(row.lastEntry.date)}</span>
+                    <span className={`${s.num} ${s.note}`}>{fmtMd(row.lastEntry.workDate)}</span>
                     <span className={m.lastT}>{row.lastEntry.content}</span>
                   </span>
                 ) : (
@@ -141,7 +141,7 @@ export default function MembersTab() {
                   오늘 기록<b className={s.num}>{d.todayCount}건</b>
                 </div>
                 <div>
-                  마지막 기록<b className={s.num}>{d.lastEntry ? fmtMd(d.lastEntry.date) : '–'}</b>
+                  마지막 기록<b className={s.num}>{d.lastEntry ? fmtMd(d.lastEntry.workDate) : '–'}</b>
                 </div>
               </div>
               <div className={m.ppH}>

@@ -26,6 +26,6 @@ export const titleText = (name: string | null, title: string) => `W)WIT=${name ?
 /** 날짜별로 묶는다 — 들어온 순서를 지킨다 */
 export const groupByDate = (entries: WnEntry[]) => {
   const map = new Map<string, WnEntry[]>();
-  entries.forEach((e) => map.set(e.date, [...(map.get(e.date) ?? []), e]));
+  entries.forEach((e) => map.set(e.workDate, [...(map.get(e.workDate) ?? []), e]));
   return [...map.entries()];
 };

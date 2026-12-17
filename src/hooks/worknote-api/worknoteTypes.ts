@@ -40,9 +40,10 @@ export type WnEntry = {
   id: number;
   projectId: number;
   /** 한 날(업무일) */
-  date: string;
+  workDate: string;
   content: string;
   createdAt: string;
+  updatedAt: string;
 };
 
 export type WnProjectDetail = { project: WnProject; entries: WnEntry[] };
@@ -56,7 +57,7 @@ export type WnMemberRow = {
   projects: WnProject[];
   /** 오늘 기록 수 */
   todayCount: number;
-  lastEntry: { projectId: number; date: string; content: string } | null;
+  lastEntry: { projectId: number; workDate: string; content: string } | null;
 };
 
 export type WnMembersPage = { members: WnMemberRow[] };

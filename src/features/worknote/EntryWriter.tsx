@@ -21,7 +21,7 @@ export default function EntryWriter({ p, today, hol, day, onDayChange }: Props) 
     const content = text.trim();
     if (!content || !sel || create.isPending) return;
     try {
-      await create.mutateAsync({ projectId: p.id, date: sel, content });
+      await create.mutateAsync({ projectId: p.id, workDate: sel, content });
       setText('');
       setErr('');
     } catch (e) {
