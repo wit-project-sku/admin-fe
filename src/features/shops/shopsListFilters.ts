@@ -21,17 +21,32 @@ export const SHOP_ACTIVE_FILTERS: { key: ShopActiveFilterKey; label: string }[] 
 /** 실제 카테고리 이름과 겹치지 않도록 접두어를 붙여 구분한다. */
 export const ALL_CATEGORY_KEY = 'all';
 const UNCATEGORIZED_KEY = 'none';
-const categoryKeyOf = (row: ShopRow) => (row.baseCategory ? `category:${row.baseCategory}` : UNCATEGORIZED_KEY);
+const NUMBER_PREFIX = /^(\d+)\s*-\s*/;
 
-/** 목록에 실제로 있는 1차 카테고리로 버튼을 만든다. 카테고리가 빈 상점이 있으면 끝에 '미분류'를 붙인다. */
+/** 필터에 쓰는 카테고리 이름 — 2차(상세) 카테고리에서 앞 번호를 뗀 값. 2차가 비어 있으면 1차로 대신한다. */
+const categoryNameOf = (row: ShopRow) => row.secondCategory?.replace(NUMBER_PREFIX, '') || row.baseCategory;
+const categoryNumberOf = (row: ShopRow) => Number(row.secondCategory?.match(NUMBER_PREFIX)?.[1] ?? Infinity);
+const categoryKeyOf = (row: ShopRow) => {
+  const name = categoryNameOf(row);
+  return name ? `category:${name}` : UNCATEGORIZED_KEY;
+};
+
+/** 번호는 1차 카테고리마다 따로 매기므로 1차 → 번호 → 이름 순으로 늘어놓는다. */
+function compareCategory(a: ShopRow, b: ShopRow): number {
+  const byBase = (a.baseCategory ?? '').localeCompare(b.baseCategory ?? '', 'ko');
+  if (byBase !== 0) return byBase;
+  const [numA, numB] = [categoryNumberOf(a), categoryNumberOf(b)];
+  if (numA !== numB) return numA < numB ? -1 : 1;
+  return (categoryNameOf(a) ?? '').localeCompare(categoryNameOf(b) ?? '', 'ko');
+}
+
+/** 목록에 실제로 있는 상세 카테고리로 버튼을 만든다(이름이 같으면 하나로). 카테고리가 빈 상점이 있으면 끝에 '미분류'를 붙인다. */
 export function buildCategoryOptions(rows: ShopRow[]): FilterOption[] {
-  const names = [...new Set(rows.flatMap((r) => (r.baseCategory ? [r.baseCategory] : [])))].sort((a, b) =>
-    a.localeCompare(b, 'ko'),
-  );
+  const names = new Set([...rows].sort(compareCategory).flatMap((r) => categoryNameOf(r) ?? []));
   return [
     { key: ALL_CATEGORY_KEY, label: '전체' },
-    ...names.map((name) => ({ key: `category:${name}`, label: name })),
-    ...(rows.some((r) => !r.baseCategory) ? [{ key: UNCATEGORIZED_KEY, label: '미분류' }] : []),
+    ...[...names].map((name) => ({ key: `category:${name}`, label: name })),
+    ...(rows.some((r) => !categoryNameOf(r)) ? [{ key: UNCATEGORIZED_KEY, label: '미분류' }] : []),
   ];
 }
 
