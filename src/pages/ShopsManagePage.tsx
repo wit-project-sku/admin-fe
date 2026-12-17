@@ -9,6 +9,7 @@ import DetailModal from '@modals/DetailModal';
 import RegisterBtn from '@components/common/RegisterBtn';
 import { ShopsManageTable } from '../features/shops/ShopsManageTable';
 import type { ShopRow } from '../features/shops/shopsListMappers';
+import { SHOP_ACTIVE_FILTERS, SHOP_SORT_FILTERS } from '../features/shops/shopsListFilters';
 import { useShopsManageList } from '../features/shops/useShopsManageList';
 
 export default function ShopsManagePage() {
@@ -45,10 +46,33 @@ export default function ShopsManagePage() {
           </div>
         </div>
 
+        <div
+          className={shared.cardHead}
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px 20px', flexWrap: 'wrap' }}>
+            <FilterGroup label="등록일" filters={SHOP_SORT_FILTERS} current={list.sort} onFilterChange={list.setSort} />
+            <FilterGroup
+              label="상태"
+              filters={SHOP_ACTIVE_FILTERS}
+              current={list.activeFilter}
+              onFilterChange={list.setActiveFilter}
+            />
+          </div>
+          {/* 카테고리는 키오스크에 따라 버튼이 많아 한 줄을 따로 쓴다. */}
+          <FilterGroup
+            label="카테고리"
+            filters={list.categoryOptions}
+            current={list.category}
+            onFilterChange={list.setCategory}
+          />
+        </div>
+
         <ShopsManageTable
           loading={list.loading}
           error={list.hasError}
           rows={list.displayedShops}
+          emptyMessage={list.emptyMessage}
           onEdit={list.openEdit}
           onDelete={list.openDelete}
           onRowClick={setDetailRow}
