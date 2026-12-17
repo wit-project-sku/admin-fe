@@ -13,6 +13,10 @@ export type WnProject = {
   status: ProjectStatus;
   /** 내가 담당인지 */
   mine: boolean;
+  /** 담당 계정이 삭제됐는지 */
+  ownerDeleted: boolean;
+  /** 내가 지울 수 있는지 — 담당이거나, 담당이 삭제됐고 내가 관리자 */
+  canDelete: boolean;
 };
 
 export type WnEntry = {
@@ -54,6 +58,7 @@ export type WnMemberDetail = {
   name: string;
   role: string;
   active: boolean;
+  deleted: boolean;
   week: WnWeekDay[];
   entries7Count: number;
   projects: WnProject[];

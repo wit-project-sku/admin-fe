@@ -97,16 +97,14 @@ export default function UserManagePage() {
         <DeleteModal
           open={list.showDeleteModal}
           title={
-            // 회사 계정(직원·관리자·개발자)은 서버가 지우지 않고 사용 안 함으로 바꾼다
-            list.selectedUser?.role === 'ROLE_USER'
-              ? '사용자를 삭제하시겠습니까?'
-              : '이 계정을 사용 안 함으로 바꾸시겠습니까?'
+            // 회사 계정(직원·관리자·개발자)은 서버가 행을 남기고 삭제 표시만 한다(업무노트 기록 보존)
+            list.selectedUser?.role === 'ROLE_USER' ? '사용자를 삭제하시겠습니까?' : '이 계정을 삭제하시겠습니까?'
           }
           target={list.selectedUser?.name ?? list.selectedUser?.username}
           description={
             list.selectedUser?.role === 'ROLE_USER'
               ? undefined
-              : '로그인할 수 없게 됩니다. 수정에서 다시 사용 중으로 바꿀 수 있습니다.'
+              : '로그인할 수 없고 목록에서 빠집니다. 업무노트에 쓴 기록은 남습니다. 되돌릴 수 없습니다.'
           }
           loading={list.isDeleting}
           onConfirm={list.confirmDelete}
