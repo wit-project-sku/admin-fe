@@ -21,15 +21,14 @@ import {
   todayKst,
 } from './worknoteDates';
 import { Progress, ProjectTitle, Range } from './worknoteDisplay';
-import { STATUS_LABEL } from './worknoteFormat';
 import p from './ProjectsTab.module.css';
 import s from './worknote.module.css';
 
 const STATUS_TABS: { label: string; value?: ProjectStatus }[] = [
+  { label: '전체' },
   { label: '진행 중', value: 'IN_PROGRESS' },
   { label: '보류', value: 'ON_HOLD' },
   { label: '완료', value: 'DONE' },
-  { label: '전체' },
 ];
 
 const startOf = (v: View, d: string) =>
@@ -155,20 +154,8 @@ export default function ProjectsTab() {
           }}
         />
       </section>
-      <div className={p.legend}>
-        {(['IN_PROGRESS', 'ON_HOLD', 'DONE'] as const).map((st) => (
-          <span key={st}>
-            <b className={`${p.lgBar} ${p[`lg_${st}`]}`} />
-            {STATUS_LABEL[st]}
-          </span>
-        ))}
-        <span>
-          <b className={p.lgOff} />
-          주말·공휴일
-        </span>
-      </div>
 
-      <div className={s.head} style={{ marginBottom: 12 }}>
+      <div className={s.head} style={{ marginTop: 32, marginBottom: 12 }}>
         <h2 className={p.feedT}>{fday === today ? '오늘' : dayLabel(fday)} 적힌 업무</h2>
         <div className={s.datenav}>
           <button type='button' className={s.iconBtn} onClick={() => setFday(addDays(fday, -1))} title='전날'>
