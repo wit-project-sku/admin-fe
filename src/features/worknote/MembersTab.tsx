@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useMemberDetail, useMembers, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
-import type { WnProject, WnWeekDay } from '../../hooks/worknote-api/worknoteTypes';
+import type { WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
 import { groupByDate } from './worknoteFormat';
 import WnModal from './WnModal';
@@ -9,16 +9,6 @@ import { dayLabel, fmtMd, todayKst } from './worknoteDates';
 import { Avatar, Progress, ProjectTitle, Range, StatusChip } from './worknoteDisplay';
 import m from './MembersTab.module.css';
 import s from './worknote.module.css';
-
-const wroteDays = (week: WnWeekDay[]) => week.filter((d) => d.wrote).length;
-
-function WeekCount({ week }: { week: WnWeekDay[] }) {
-  return (
-    <span className={`${m.wkn} ${s.num}`}>
-      {wroteDays(week)}일<span className={s.note}> / 5일</span>
-    </span>
-  );
-}
 
 /** 진행 중인 프로젝트를 앞에, 그 안에서는 끝이 가까운 순 */
 const byPeriod = (list: WnProject[]) =>
@@ -57,14 +47,13 @@ export default function MembersTab() {
           <tr>
             <th style={{ width: 140 }}>이름</th>
             <th>진행 중인 프로젝트</th>
-            <th style={{ width: 120 }}>이번 주 적은 날</th>
             <th style={{ width: 320 }}>마지막으로 적은 업무</th>
           </tr>
         </thead>
         <tbody>
           {isLoading && (
             <tr>
-              <td colSpan={4} className={s.note}>
+              <td colSpan={3} className={s.note}>
                 불러오는 중
               </td>
             </tr>
@@ -110,9 +99,6 @@ export default function MembersTab() {
                 )}
               </td>
               <td>
-                <WeekCount week={row.week} />
-              </td>
-              <td>
                 {row.lastEntry ? (
                   <div className={m.last}>
                     <span className={`${s.note} ${s.num}`}>{fmtMd(row.lastEntry.workDate)}</span>
@@ -126,7 +112,7 @@ export default function MembersTab() {
           ))}
           {data && data.members.length === 0 && (
             <tr>
-              <td colSpan={4} className={s.note}>
+              <td colSpan={3} className={s.note}>
                 팀원이 없습니다
               </td>
             </tr>
@@ -150,10 +136,6 @@ export default function MembersTab() {
                 </button>
               </div>
               <div className={s.dstats}>
-                <div>
-                  이번 주 적은 날
-                  <WeekCount week={d.week} />
-                </div>
                 <div>
                   진행 중인 프로젝트
                   <b className={s.num}>{d.projects.filter((p) => p.status === 'IN_PROGRESS').length}</b>

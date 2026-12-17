@@ -20,7 +20,7 @@ export default function UserManagePage() {
   const list = useUserManageList();
   const [detailRow, setDetailRow] = useState<UserRow | null>(null);
   const { data: me } = useGetMe();
-  // 직원은 입점사 계정만 다룬다 — 역할 탭도 일반 사용자만 보인다.
+  // 팀원은 입점사 계정만 다룬다 — 역할 탭도 일반 사용자만 보인다.
   const filterTabs = canManageAllUsers(me?.role) ? USER_FILTER_TABS : EMPLOYEE_USER_FILTER_TABS;
 
   return (
@@ -97,7 +97,7 @@ export default function UserManagePage() {
         <DeleteModal
           open={list.showDeleteModal}
           title={
-            // 회사 계정(직원·관리자·개발자)은 서버가 행을 남기고 삭제 표시만 한다(업무노트 기록 보존)
+            // 회사 계정(팀원·관리자·개발자)은 서버가 행을 남기고 삭제 표시만 한다(업무노트 기록 보존)
             list.selectedUser?.role === 'ROLE_USER' ? '사용자를 삭제하시겠습니까?' : '이 계정을 삭제하시겠습니까?'
           }
           target={list.selectedUser?.name ?? list.selectedUser?.username}
