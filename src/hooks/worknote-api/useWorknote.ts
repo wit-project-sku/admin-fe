@@ -106,8 +106,17 @@ export const useSetProgress = () =>
     data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/progress`, { progress })),
   );
 
-export const useDeleteProject = () =>
-  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)));
+export const useDeleteProject = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)),
+    // 지운 프로젝트의 상세는 다시 받지 않는다(404)
+    onSuccess: (_r, id) => {
+      qc.removeQueries({ queryKey: [...WN, 'project', id] });
+      return qc.invalidateQueries({ queryKey: WN });
+    },
+  });
+};
 
 export const useCreateEntry = () =>
   useWnMutation(({ projectId, workDate, content }: { projectId: number; workDate: string; content: string }) =>

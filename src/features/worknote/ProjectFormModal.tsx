@@ -25,7 +25,16 @@ type Props = {
 };
 
 /** 프로젝트 만들기·고치기 — 만든 사람이 담당이고, 담당 이름이 제목 앞머리에 들어간다. */
-export default function ProjectFormModal({ project, entryCount = 0, myName, today, onClose, onSaved }: Props) {
+export default function ProjectFormModal({
+  project: projectProp,
+  entryCount = 0,
+  myName,
+  today,
+  onClose,
+  onSaved,
+}: Props) {
+  // 연 순간의 프로젝트로 고정 — 지운 뒤 목록을 다시 받는 사이 '새 프로젝트' 창으로 바뀌어 보이지 않게
+  const [project] = useState(projectProp);
   const [title, setTitle] = useState(project?.title ?? '');
   const [start, setStart] = useState(project?.startDate ?? today);
   const [end, setEnd] = useState(project?.endDate ?? addDays(today, 4));
