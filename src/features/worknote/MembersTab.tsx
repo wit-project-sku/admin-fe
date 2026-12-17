@@ -27,7 +27,7 @@ const byPeriod = (list: WnProject[]) =>
       Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS') || (a.endDate > b.endDate ? 1 : -1),
   );
 
-/** 팀원별 업무 — 표 + 오른쪽 패널. 맡은 프로젝트를 누르면 탭 이동 없이 창으로 연다. */
+/** 팀원별로 조회 — 표 + 오른쪽 패널. 맡은 프로젝트를 누르면 탭 이동 없이 창으로 연다. */
 export default function MembersTab() {
   const today = todayKst();
   const { data, error, isLoading } = useMembers();
@@ -40,7 +40,7 @@ export default function MembersTab() {
   return (
     <>
       <div className={s.head}>
-        <h1>팀원별 업무</h1>
+        <h1>팀원별로 조회</h1>
         {data && (
           <span className={s.note}>
             이번 주{' '}
@@ -56,7 +56,7 @@ export default function MembersTab() {
         <thead>
           <tr>
             <th style={{ width: 140 }}>이름</th>
-            <th>맡은 프로젝트 (진행 중)</th>
+            <th>진행 중인 프로젝트</th>
             <th style={{ width: 120 }}>이번 주 적은 날</th>
             <th style={{ width: 320 }}>마지막으로 적은 업무</th>
           </tr>
@@ -83,7 +83,7 @@ export default function MembersTab() {
               </td>
               <td>
                 {row.projects.length === 0 ? (
-                  <span className={s.note}>진행 중인 맡은 프로젝트 없음</span>
+                  <span className={s.note}>진행 중인 프로젝트 없음</span>
                 ) : (
                   <div className={m.pm}>
                     {byPeriod(row.projects)
@@ -155,7 +155,7 @@ export default function MembersTab() {
                   <WeekCount week={d.week} />
                 </div>
                 <div>
-                  맡은 프로젝트 (진행 중)
+                  진행 중인 프로젝트
                   <b className={s.num}>{d.projects.filter((p) => p.status === 'IN_PROGRESS').length}</b>
                 </div>
                 <div>

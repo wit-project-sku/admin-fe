@@ -106,7 +106,7 @@ export default function UserManagePage() {
           description={
             list.selectedUser?.role === 'ROLE_USER'
               ? undefined
-              : '로그인할 수 없게 됩니다. 고치기에서 다시 사용 중으로 바꿀 수 있습니다.'
+              : '로그인할 수 없게 됩니다. 수정에서 다시 사용 중으로 바꿀 수 있습니다.'
           }
           loading={list.isDeleting}
           onConfirm={list.confirmDelete}

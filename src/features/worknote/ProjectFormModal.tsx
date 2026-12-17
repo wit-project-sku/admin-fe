@@ -69,7 +69,7 @@ export default function ProjectFormModal({ project, entryCount = 0, myName, toda
   };
 
   return (
-    <WnModal title={project ? '프로젝트 고치기' : '새 프로젝트'} onClose={onClose}>
+    <WnModal title={project ? '프로젝트 수정' : '새 프로젝트'} onClose={onClose}>
       <div className={s.fGrid}>
         <span className={s.fL}>담당</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

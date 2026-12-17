@@ -69,7 +69,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
   };
 
   return (
-    <WnModal title={user ? '직원 계정 고치기' : '직원 계정 만들기'} onClose={onClose}>
+    <WnModal title={user ? '직원 계정 수정' : '직원 계정 만들기'} onClose={onClose}>
       <div className={s.fGrid}>
         <label className={s.fL} htmlFor='acc-name'>
           이름
@@ -158,7 +158,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
               <p className={s.note}>
                 {active
                   ? '로그인하고 업무노트를 쓸 수 있습니다'
-                  : '로그인할 수 없고 팀원별 업무에서 빠집니다. 쓴 업무는 남습니다'}
+                  : '로그인할 수 없고 팀원별로 조회에서 빠집니다. 쓴 업무는 남습니다'}
               </p>
             </div>
           </>

@@ -44,7 +44,7 @@ export default function WorknoteLayout() {
           </NavLink>
           <NavLink to='/worknote/members' className={tabClass}>
             <Users className={styles.icon} />
-            팀원별 업무
+            팀원별로 조회
           </NavLink>
           {canManageAllUsers(me?.role) && (
             <NavLink to='/worknote/accounts' className={(a) => `${tabClass(a)} ${styles.end}`}>
