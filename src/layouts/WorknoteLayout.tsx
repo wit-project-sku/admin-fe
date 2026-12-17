@@ -28,11 +28,15 @@ export default function WorknoteLayout() {
           <AppSwitch />
           <span className={styles.spacer} />
           {name && (
-            <div className={styles.account}>
+            <NavLink
+              to='/worknote/me'
+              className={({ isActive }) => `${styles.account} ${isActive ? styles.accountOn : ''}`}
+              title='마이페이지'
+            >
               <span className={styles.avatar}>{name.slice(0, 1)}</span>
               <span>{name}</span>
               <span className={styles.role}>{getRoleLabel(me?.role)}</span>
-            </div>
+            </NavLink>
           )}
           <LogoutButton />
         </header>

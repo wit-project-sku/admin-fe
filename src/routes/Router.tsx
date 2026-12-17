@@ -40,6 +40,7 @@ const ProjectsTab = lazy(() => import('../features/worknote/ProjectsTab'));
 const RecordTab = lazy(() => import('../features/worknote/RecordTab'));
 const MembersTab = lazy(() => import('../features/worknote/MembersTab'));
 const AccountsTab = lazy(() => import('../features/worknote/AccountsTab'));
+const MyPage = lazy(() => import('../features/worknote/MyPage'));
 const NotFoundPage = lazy(() => import('@pages/notfound/NotFound'));
 
 const Loader = () => (
@@ -151,6 +152,7 @@ export default function AppRouter() {
             <Route path="projects" element={<ProjectsTab />} />
             <Route path="record" element={<RecordTab />} />
             <Route path="members" element={<MembersTab />} />
+            <Route path="me" element={<MyPage />} />
             <Route
               path="accounts"
               element={

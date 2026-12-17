@@ -1,0 +1,265 @@
+/* 마이페이지 — 시안 A(밝은 업무노트) 값 그대로 */
+.me {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--wn-shadow);
+}
+.side {
+  padding: 24px;
+  position: sticky;
+  top: calc(var(--header-h) + 72px);
+}
+.big {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.nm {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.pos {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.kv {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px 12px;
+  margin: 20px 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+.kv dt {
+  color: var(--text-muted);
+}
+.kv dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+.hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+.full {
+  width: 100%;
+  justify-content: center;
+  margin-top: 16px;
+}
+.secs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.sec {
+  padding: 20px 24px;
+}
+.editing {
+  border-color: #c7d7fe;
+  box-shadow: 0 0 0 3px #eef4ff;
+}
+.sh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.sh h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  flex: 1;
+  color: var(--text-primary);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+}
+.f {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.fl {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.fe {
+  font-size: 12px;
+  color: var(--red-text);
+}
+.bad {
+  border-color: var(--red-text) !important;
+}
+.emptyV {
+  color: #9ca3af;
+}
+.empty {
+  margin: 0;
+  font-size: 14px;
+  color: #9ca3af;
+}
+.para {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #1f2937;
+  white-space: pre-wrap;
+}
+.rows {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rows th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: left;
+  padding: 0 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.rows td {
+  font-size: 14px;
+  color: var(--text-primary);
+  padding: 12px 12px 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+.rows tr:last-child td {
+  border-bottom: 0;
+}
+.deg {
+  display: inline-block;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f3f4f6;
+  color: #374151;
+}
+.ta {
+  width: 100%;
+  height: auto;
+  padding: 10px 12px;
+  line-height: 1.6;
+  resize: vertical;
+  font: inherit;
+}
+.colh,
+.erow {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+}
+.colh {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.erow {
+  margin-bottom: 8px;
+}
+.eduCols {
+  grid-template-columns: 112px 1.4fr 1fr 1.2fr 32px;
+}
+.careerCols {
+  grid-template-columns: 1.2fr 1fr 1.6fr 32px;
+}
+.x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: #9ca3af;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.x:hover {
+  background: #f3f4f6;
+  color: var(--text-secondary);
+}
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 34px;
+  margin-top: 4px;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 6px 0 0;
+}
+.ok {
+  color: var(--green-text);
+}
+@media (max-width: 960px) {
+  .me {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+.pwBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 24px 12px;
+}
+.pwBody .input,
+.pwBody input {
+  width: 100%;
+}
