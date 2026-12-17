@@ -24,8 +24,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 .last {
@@ -41,31 +41,34 @@
   max-width: 260px;
 }
 .name {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 20px;
+  font-weight: 600;
   margin: 0;
 }
 .ppH {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 .ppH b {
   color: var(--text-primary);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 14px;
 }
 .pp {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px 72px;
   gap: 12px;
   align-items: center;
-  padding: 8px 0;
+  padding: 12px 14px;
   border-top: 1px solid var(--border-subtle);
   cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 8px;
 }
 .pp:hover {
   background: var(--bg-muted);
@@ -81,10 +84,11 @@
   margin: 0;
 }
 .row {
-  padding: 4px 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--border-subtle);
 }
 .row small {
   display: block;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
