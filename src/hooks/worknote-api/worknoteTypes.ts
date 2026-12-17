@@ -29,32 +29,23 @@ export type WnProject = {
   businessDays: number;
   /** 오늘 뒤로 남은 업무일 */
   remainingBusinessDays: number;
-  todayTotal: number;
-  todayDone: number;
-  missedCount: number;
+  /** 업무 기록 수 */
+  entryCount: number;
+  /** 마지막으로 기록한 날 */
+  lastEntryOn: string | null;
 };
 
-export type WnTodo = {
+/** 업무 기록 — 그날 한 일. 여러 줄로 적을 수 있다 */
+export type WnEntry = {
   id: number;
   projectId: number;
-  /** 할 일이 속한 날(적은 목록의 날) */
+  /** 한 날(업무일) */
   date: string;
   content: string;
-  /** 1~3, 클수록 오래 걸리거나 어렵다 */
-  weight: number;
-  done: boolean;
-  /** 실제로 체크한 날 */
-  doneOn: string | null;
-  /** 그날이 지난 뒤 체크했다 */
-  late: boolean;
-  /** 그날이 지나도록 체크하지 않았다(진행 중 프로젝트만) */
-  missed: boolean;
+  createdAt: string;
 };
 
-export type WnProjectDetail = { project: WnProject; todos: WnTodo[] };
-
-export type WnUrgentRow = { todo: WnTodo; project: WnProject };
-export type WnUrgent = { today: string; urgent: WnUrgentRow[]; missed: WnUrgentRow[]; todayList: WnUrgentRow[] };
+export type WnProjectDetail = { project: WnProject; entries: WnEntry[] };
 
 export type WnHoliday = { date: string; name: string; company: boolean };
 
@@ -63,9 +54,9 @@ export type WnMemberRow = {
   name: string;
   role: string;
   projects: WnProject[];
-  todayTotal: number;
-  todayDone: number;
-  missedCount: number;
+  /** 오늘 기록 수 */
+  todayCount: number;
+  lastEntry: { projectId: number; date: string; content: string } | null;
 };
 
 export type WnMembersPage = { members: WnMemberRow[] };
@@ -73,7 +64,7 @@ export type WnMembersPage = { members: WnMemberRow[] };
 export type WnMemberDetail = WnMemberRow & {
   active: boolean;
   deleted: boolean;
-  recentTodos: WnTodo[];
+  recentEntries: WnEntry[];
 };
 
 export type WnEnvelope<T> = { success: boolean; code: number; message: string; data: T };

@@ -1,4 +1,4 @@
-import type { Priority, ProjectStatus, WnProject, WnTodo } from '../../hooks/worknote-api/worknoteTypes';
+import type { Priority, ProjectStatus, WnProject, WnEntry } from '../../hooks/worknote-api/worknoteTypes';
 
 export const STATUS_LABEL: Record<ProjectStatus, string> = {
   IN_PROGRESS: '진행 중',
@@ -24,8 +24,8 @@ export const toneOf = (p: WnProject, today: string): Tone => {
 export const titleText = (name: string | null, title: string) => `W)WIT=${name ?? '알 수 없음'}>${title}`;
 
 /** 날짜별로 묶는다 — 들어온 순서를 지킨다 */
-export const groupByDate = (todos: WnTodo[]) => {
-  const map = new Map<string, WnTodo[]>();
-  todos.forEach((t) => map.set(t.date, [...(map.get(t.date) ?? []), t]));
+export const groupByDate = (entries: WnEntry[]) => {
+  const map = new Map<string, WnEntry[]>();
+  entries.forEach((e) => map.set(e.date, [...(map.get(e.date) ?? []), e]));
   return [...map.entries()];
 };

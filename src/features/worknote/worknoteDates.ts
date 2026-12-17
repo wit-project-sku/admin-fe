@@ -56,11 +56,8 @@ export const longDate = (s: string): string => {
 export type HolidayMap = Map<string, string>;
 export const isOff = (s: string, hol: HolidayMap): boolean => isWeekend(s) || hol.has(s);
 
-/** 할 일을 적을 수 있는 날 = 오늘부터 끝일까지(시작일 전이면 시작일부터)의 업무일 */
-export const writableDates = (p: { startDate: string; endDate: string }, today: string, hol: HolidayMap, max = 40) => {
-  const out: string[] = [];
-  for (let d = today > p.startDate ? today : p.startDate; d <= p.endDate && out.length < max; d = addDays(d, 1)) {
-    if (!isOff(d, hol)) out.push(d);
-  }
-  return out;
-};
+/** 업무를 적을 수 있는 날 = 오늘부터 6일 전까지, 프로젝트 기간 안의 업무일(최근 날 먼저) */
+export const writableDays = (p: { startDate: string; endDate: string }, today: string, hol: HolidayMap): string[] =>
+  [0, 1, 2, 3, 4, 5, 6]
+    .map((i) => addDays(today, -i))
+    .filter((d) => d >= p.startDate && d <= p.endDate && !isOff(d, hol));

@@ -239,62 +239,6 @@
 }
 
 /* 할 일 한 줄 */
-.todo {
-  display: grid;
-  grid-template-columns: 20px 1fr auto;
-  gap: 10px;
-  align-items: start;
-  padding: 7px 0;
-  line-height: 1.5;
-}
-.todo + .todo {
-  border-top: 1px dashed var(--border-subtle);
-}
-.chk {
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.chk:disabled {
-  cursor: default;
-}
-.todoDone .etx {
-  color: var(--text-muted);
-  text-decoration: line-through;
-}
-.todoMissed .etx {
-  color: var(--red-text);
-}
-.todoMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.wt {
-  display: inline-flex;
-  gap: 2px;
-}
-.wt i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d1d5db;
-}
-.wt i.wtOn {
-  background: var(--text-secondary);
-}
-.lateTag {
-  color: var(--amber-text);
-}
-.missTag {
-  color: var(--red-text);
-  font-weight: 500;
-}
 
 .avatar {
   width: 30px;
@@ -799,12 +743,6 @@
 .btn.dangerText {
   color: var(--red-text);
 }
-.todoBody {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 2px;
-}
 .todoLabel {
   font-size: 12px;
   color: var(--text-muted);
@@ -822,12 +760,6 @@
   font-size: 11px;
   margin-right: 6px;
 }
-.todo[draggable='true'] {
-  cursor: grab;
-}
-.grip {
-  color: #c2c7cf;
-}
 .todoEdit {
   display: flex;
   flex-direction: column;
@@ -840,57 +772,11 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.wGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-.wLbl {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.wPick {
-  display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  height: 32px;
-  flex: none;
-}
-.wPick button {
-  border: 0;
-  background: var(--bg-card);
-  padding: 0 10px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-}
-.wPick button + button {
-  border-left: 1px solid var(--border);
-}
-.wPick button.on {
-  background: #eff6ff;
-}
-.wPick button.on .wtOn {
-  background: var(--accent);
-}
 .stWrap {
   display: inline-flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-.stAsk {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-.liRow > .todo {
-  flex: 1;
-  min-width: 0;
 }
 .dayToday {
   color: var(--accent);

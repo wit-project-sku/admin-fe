@@ -92,3 +92,15 @@
   color: var(--text-muted);
   font-size: 12px;
 }
+.last {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.lastT {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}

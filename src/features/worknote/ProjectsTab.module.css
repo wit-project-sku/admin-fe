@@ -254,16 +254,3 @@
     grid-template-columns: 1fr;
   }
 }
-.fli {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-.fli svg {
-  margin-top: 4px;
-  color: var(--green-text);
-  flex: none;
-}
-.fliDone .etx {
-  color: var(--text-muted);
-}

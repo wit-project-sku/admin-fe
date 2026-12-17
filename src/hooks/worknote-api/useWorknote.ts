@@ -10,8 +10,7 @@ import type {
   WnMembersPage,
   WnProject,
   WnProjectDetail,
-  WnTodo,
-  WnUrgent,
+  WnEntry,
 } from './worknoteTypes';
 
 const WN = ['worknote'] as const;
@@ -30,9 +29,6 @@ export const worknoteErrorMessage = (err: unknown): string => {
   return err instanceof Error ? err.message : '요청을 처리하지 못했습니다.';
 };
 
-/** 남은 할 일이 있어 완료로 바로 못 바꿀 때(409) */
-export const isRemainingConflict = (err: unknown) => isAxiosError(err) && err.response?.status === 409;
-
 export const useTimeline = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
   useQuery({
     queryKey: [...WN, 'timeline', p],
@@ -40,11 +36,11 @@ export const useTimeline = (p: { from: string; to: string; status?: ProjectStatu
     placeholderData: keepPreviousData,
   });
 
-/** 캘린더 칸에 넣을 할 일 — 프로젝트 목록과 같은 거름(기간·상태·검색) */
-export const useRangeTodos = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
+/** 기간의 업무 기록 — 프로젝트 목록과 같은 거름(기간·상태·검색) */
+export const useRangeEntries = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
   useQuery({
-    queryKey: [...WN, 'todos', p],
-    queryFn: () => data(api.get<WnEnvelope<WnTodo[]>>('/todos', { params: { ...p, q: qp(p.q) } })),
+    queryKey: [...WN, 'entries', p],
+    queryFn: () => data(api.get<WnEnvelope<WnEntry[]>>('/entries', { params: { ...p, q: qp(p.q) } })),
     placeholderData: keepPreviousData,
   });
 
@@ -54,12 +50,6 @@ export const useHolidays = (from: string, to: string) =>
     queryFn: () => data(api.get<WnEnvelope<WnHoliday[]>>('/holidays', { params: { from, to } })),
     placeholderData: keepPreviousData,
     staleTime: 60 * 60 * 1000,
-  });
-
-export const useUrgent = () =>
-  useQuery({
-    queryKey: [...WN, 'urgent'],
-    queryFn: () => data(api.get<WnEnvelope<WnUrgent>>('/todos/urgent')),
   });
 
 export const useMyProjects = (q?: string) =>
@@ -102,43 +92,32 @@ export const useCreateProject = () =>
 
 export const useUpdateProject = () =>
   useWnMutation(({ id, body }: { id: number; body: ProjectBody }) =>
-    data(api.put<WnEnvelope<WnProject & { movedTodos: number }>>(`/projects/${id}`, body)),
+    data(api.put<WnEnvelope<WnProject>>(`/projects/${id}`, body)),
   );
 
 export const useSetStatus = () =>
-  useWnMutation(({ id, status, remaining }: { id: number; status: ProjectStatus; remaining?: 'COMPLETE' | 'DELETE' }) =>
-    data(api.post<WnEnvelope<WnProject & { gatheredTodos: number }>>(`/projects/${id}/status`, { status, remaining })),
+  useWnMutation(({ id, status }: { id: number; status: ProjectStatus }) =>
+    data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/status`, { status })),
   );
 
-/** 진행률 직접 입력(0~100, 10 단위) — 할 일과 무관 */
+/** 진행률 직접 입력(0~100, 10 단위) — 기록과 무관 */
 export const useSetProgress = () =>
   useWnMutation(({ id, progress }: { id: number; progress: number }) =>
     data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/progress`, { progress })),
   );
 
 export const useDeleteProject = () =>
-  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedTodos: number }>>(`/projects/${id}`)));
+  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)));
 
-export const useCreateTodo = () =>
-  useWnMutation(
-    ({ projectId, date, content, weight }: { projectId: number; date: string; content: string; weight: number }) =>
-      data(api.post<WnEnvelope<WnTodo>>(`/projects/${projectId}/todos`, { date, content, weight })),
+export const useCreateEntry = () =>
+  useWnMutation(({ projectId, date, content }: { projectId: number; date: string; content: string }) =>
+    data(api.post<WnEnvelope<WnEntry>>(`/projects/${projectId}/entries`, { date, content })),
   );
 
-export const useUpdateTodo = () =>
-  useWnMutation(({ id, content, weight }: { id: number; content: string; weight: number }) =>
-    data(api.put<WnEnvelope<WnTodo>>(`/todos/${id}`, { content, weight })),
+export const useUpdateEntry = () =>
+  useWnMutation(({ id, content }: { id: number; content: string }) =>
+    data(api.put<WnEnvelope<WnEntry>>(`/entries/${id}`, { content })),
   );
 
-export const useCheckTodo = () =>
-  useWnMutation(({ id, done }: { id: number; done: boolean }) =>
-    data(api.post<WnEnvelope<WnTodo>>(`/todos/${id}/check`, { done })),
-  );
-
-/** date = 'TODAY' 이면 오늘(주말이면 다음 업무일)로 */
-export const useMoveTodo = () =>
-  useWnMutation(({ id, date }: { id: number; date: string }) =>
-    data(api.post<WnEnvelope<WnTodo>>(`/todos/${id}/move`, { date })),
-  );
-
-export const useDeleteTodo = () => useWnMutation((id: number) => api.delete(`/todos/${id}`));
+export const useDeleteEntry = () =>
+  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ ok: boolean }>>(`/entries/${id}`)));

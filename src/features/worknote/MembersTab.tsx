@@ -3,11 +3,9 @@ import { X } from 'lucide-react';
 import { useMemberDetail, useMembers, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import type { WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
-import TodoItem from './TodoItem';
-import { useHolidayMap } from './useHolidayMap';
 import { groupByDate } from './worknoteFormat';
 import WnModal from './WnModal';
-import { addDays, dayLabel, todayKst } from './worknoteDates';
+import { dayLabel, fmtMd, todayKst } from './worknoteDates';
 import { Avatar, PriorityChip, Progress, ProgressBar, ProjectTitle, Range, StatusChip } from './worknoteDisplay';
 import m from './MembersTab.module.css';
 import s from './worknote.module.css';
@@ -28,7 +26,6 @@ export default function MembersTab() {
   const detail = useMemberDetail(person);
   const d = detail.data;
   const projOf = new Map((d?.projects ?? []).map((p) => [p.id, p]));
-  const hol = useHolidayMap(addDays(today, -14), today);
 
   return (
     <>
@@ -41,8 +38,8 @@ export default function MembersTab() {
           <tr>
             <th style={{ width: 140 }}>이름</th>
             <th>진행 중인 프로젝트</th>
-            <th style={{ width: 120 }}>오늘 할 일</th>
-            <th style={{ width: 100 }}>놓침</th>
+            <th style={{ width: 100 }}>오늘 기록</th>
+            <th style={{ width: 280 }}>마지막 기록</th>
           </tr>
         </thead>
         <tbody>
@@ -97,14 +94,15 @@ export default function MembersTab() {
                   </div>
                 )}
               </td>
-              <td className={s.num}>
-                {row.todayTotal ? `${row.todayDone}/${row.todayTotal}` : <span className={s.note}>–</span>}
-              </td>
-              <td className={s.num}>
-                {row.missedCount ? (
-                  <span className={s.missTag}>{row.missedCount}</span>
+              <td className={s.num}>{row.todayCount ? `${row.todayCount}건` : <span className={s.note}>–</span>}</td>
+              <td>
+                {row.lastEntry ? (
+                  <span className={m.last}>
+                    <span className={`${s.num} ${s.note}`}>{fmtMd(row.lastEntry.date)}</span>
+                    <span className={m.lastT}>{row.lastEntry.content}</span>
+                  </span>
                 ) : (
-                  <span className={s.note}>0</span>
+                  <span className={s.note}>–</span>
                 )}
               </td>
             </tr>
@@ -140,13 +138,10 @@ export default function MembersTab() {
                   <b className={s.num}>{d.projects.filter((p) => p.status === 'IN_PROGRESS').length}</b>
                 </div>
                 <div>
-                  오늘 할 일
-                  <b className={s.num}>
-                    {d.todayDone}/{d.todayTotal}
-                  </b>
+                  오늘 기록<b className={s.num}>{d.todayCount}건</b>
                 </div>
                 <div>
-                  놓침<b className={`${s.num} ${d.missedCount ? s.dangerText : ''}`}>{d.missedCount}</b>
+                  마지막 기록<b className={s.num}>{d.lastEntry ? fmtMd(d.lastEntry.date) : '–'}</b>
                 </div>
               </div>
               <div className={m.ppH}>
@@ -170,18 +165,18 @@ export default function MembersTab() {
                 </div>
               ))}
               <div className={m.ppH} style={{ marginTop: 24 }}>
-                <b>최근 2주 할 일</b>
+                <b>최근 2주 기록</b>
               </div>
-              {d.recentTodos.length === 0 && <p className={s.note}>없음</p>}
-              {groupByDate(d.recentTodos).map(([date, list]) => (
+              {d.recentEntries.length === 0 && <p className={s.note}>없음</p>}
+              {groupByDate(d.recentEntries).map(([date, list]) => (
                 <div key={date}>
                   <div className={`${s.dayH} ${date === today ? s.dayToday : ''}`}>{dayLabel(date)}</div>
-                  {list.map((t) => {
-                    const p = projOf.get(t.projectId);
-                    return p ? (
-                      <TodoItem key={t.id} todo={t} project={p} today={today} hol={hol} label={p.title} />
-                    ) : null;
-                  })}
+                  {list.map((e) => (
+                    <div key={e.id} className={s.li}>
+                      <span className={s.todoLabel}>{projOf.get(e.projectId)?.title}</span>
+                      <span className={s.etx}>{e.content}</span>
+                    </div>
+                  ))}
                 </div>
               ))}
             </>

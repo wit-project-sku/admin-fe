@@ -17,7 +17,7 @@ import s from './worknote.module.css';
 type Props = {
   /** 고칠 프로젝트. 없으면 새로 만든다 */
   project?: WnProject;
-  todoCount?: number;
+  entryCount?: number;
   myName: string;
   today: string;
   onClose: () => void;
@@ -25,7 +25,7 @@ type Props = {
 };
 
 /** 프로젝트 만들기·고치기 — 만든 사람이 담당이고, 담당 이름이 제목 앞머리에 들어간다. */
-export default function ProjectFormModal({ project, todoCount = 0, myName, today, onClose, onSaved }: Props) {
+export default function ProjectFormModal({ project, entryCount = 0, myName, today, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(project?.title ?? '');
   const [start, setStart] = useState(project?.startDate ?? today);
   const [end, setEnd] = useState(project?.endDate ?? addDays(today, 4));
@@ -129,7 +129,7 @@ export default function ProjectFormModal({ project, todoCount = 0, myName, today
           (confirmDel ? (
             <>
               <span className={s.fErr} style={{ margin: 0 }}>
-                할 일 <span className={s.num}>{todoCount}</span>개도 함께 지워집니다
+                기록 <span className={s.num}>{entryCount}</span>건도 함께 지워집니다
               </span>
               <button type='button' className={`${s.btn} ${s.danger}`} onClick={remove} disabled={busy}>
                 지우기

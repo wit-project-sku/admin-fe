@@ -1,27 +1,20 @@
 import { useState } from 'react';
-import { isRemainingConflict, useSetStatus, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
+import { useSetStatus, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import type { ProjectStatus, WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import { STATUS_LABEL, STATUSES } from './worknoteFormat';
 import s from './worknote.module.css';
 
-/**
- * 상태 버튼 — 눌러서 바로 바꾼다. 담당이 아니면 보기만.
- * 남은 할 일이 있는데 완료로 바꾸면 '모두 완료 처리 / 지우기'를 묻는다.
- */
-export default function StatusButtons({ p, left }: { p: WnProject; left: number }) {
+/** 상태 버튼 — 눌러서 바로 바꾼다. 담당이 아니면 보기만. 기간이 지나도 저절로 바뀌지 않는다. */
+export default function StatusButtons({ p }: { p: WnProject }) {
   const set = useSetStatus();
-  const [ask, setAsk] = useState(false);
   const [err, setErr] = useState('');
 
-  const change = async (status: ProjectStatus, remaining?: 'COMPLETE' | 'DELETE') => {
+  const change = async (status: ProjectStatus) => {
     if (status === p.status) return;
-    if (status === 'DONE' && left > 0 && !remaining) return setAsk(true);
     try {
-      await set.mutateAsync({ id: p.id, status, remaining });
-      setAsk(false);
+      await set.mutateAsync({ id: p.id, status });
       setErr('');
     } catch (e) {
-      if (isRemainingConflict(e)) return setAsk(true);
       setErr(worknoteErrorMessage(e));
     }
   };
@@ -43,20 +36,6 @@ export default function StatusButtons({ p, left }: { p: WnProject; left: number 
           </button>
         ))}
       </span>
-      {ask && (
-        <span className={s.stAsk}>
-          체크하지 않은 할 일 <b className={s.num}>{left}</b>개
-          <button type='button' className={`${s.btn} ${s.primary}`} onClick={() => change('DONE', 'COMPLETE')}>
-            모두 완료 처리
-          </button>
-          <button type='button' className={`${s.btn} ${s.dangerText}`} onClick={() => change('DONE', 'DELETE')}>
-            지우기
-          </button>
-          <button type='button' className={`${s.btn} ${s.ghost}`} onClick={() => setAsk(false)}>
-            취소
-          </button>
-        </span>
-      )}
       {err && <span className={s.fErr}>{err}</span>}
     </span>
   );

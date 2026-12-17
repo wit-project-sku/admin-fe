@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, NotebookPen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, NotebookPen } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useRangeTodos, useTimeline, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
-import type { ProjectStatus, WnProject, WnTodo } from '../../hooks/worknote-api/worknoteTypes';
+import { useRangeEntries, useTimeline, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
+import type { ProjectStatus, WnEntry, WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
 import Calendar from './Calendar';
 import { useDebounced } from './useDebounced';
@@ -70,18 +70,18 @@ export default function ProjectsTab() {
   const list = timeline.data ?? [];
   const atToday = from === startOf(view, today);
 
-  // 아래: 그날 적힌 할 일(모든 사람) — 프로젝트별로 묶는다
+  // 아래: 그날 적힌 업무(모든 사람) — 프로젝트별로 묶는다
   const [fday, setFday] = useState(today);
   const feedProjects = useTimeline({ from: fday, to: fday, q: dq });
-  const feedTodos = useRangeTodos({ from: fday, to: fday, q: dq });
+  const feedEntries = useRangeEntries({ from: fday, to: fday, q: dq });
   const fp = new Map((feedProjects.data ?? []).map((x) => [x.id, x]));
-  const groups = [...new Set((feedTodos.data ?? []).map((t) => t.projectId))]
-    .map((id) => ({ project: fp.get(id), todos: (feedTodos.data ?? []).filter((t) => t.projectId === id) }))
-    .filter((g): g is { project: WnProject; todos: WnTodo[] } => !!g.project)
+  const groups = [...new Set((feedEntries.data ?? []).map((t) => t.projectId))]
+    .map((id) => ({ project: fp.get(id), entries: (feedEntries.data ?? []).filter((e) => e.projectId === id) }))
+    .filter((g): g is { project: WnProject; entries: WnEntry[] } => !!g.project)
     .sort((x, y) => Number(y.project.mine) - Number(x.project.mine));
-  const todoCount = groups.reduce((n, g) => n + g.todos.length, 0);
-  const mineCount = groups.filter((g) => g.project.mine).reduce((n, g) => n + g.todos.length, 0);
-  const feedErr = feedProjects.error ?? feedTodos.error;
+  const entryCount = groups.reduce((n, g) => n + g.entries.length, 0);
+  const mineCount = groups.filter((g) => g.project.mine).reduce((n, g) => n + g.entries.length, 0);
+  const feedErr = feedProjects.error ?? feedEntries.error;
 
   const label =
     view === 'day'
@@ -186,13 +186,13 @@ export default function ProjectsTab() {
           </button>
         </div>
         <span className={s.note}>
-          <span className={s.num}>{todoCount}</span>건 · 프로젝트 <span className={s.num}>{groups.length}</span>개 · 내
+          <span className={s.num}>{entryCount}</span>건 · 프로젝트 <span className={s.num}>{groups.length}</span>개 · 내
           업무 <b className={`${s.num} ${p.strong}`}>{mineCount}</b>건
         </span>
       </div>
       {feedErr && <p className={s.errorBox}>{worknoteErrorMessage(feedErr)}</p>}
       <div className={p.feed}>
-        {groups.map(({ project, todos }) => (
+        {groups.map(({ project, entries }) => (
           <div key={project.id} className={p.fcard}>
             <h3 className={p.fcardH} onClick={() => setSel(project.id)}>
               <ProjectTitle p={project} />
@@ -200,10 +200,9 @@ export default function ProjectsTab() {
             <div className={p.meta}>
               <Range p={project} /> · <Progress p={project} today={today} />
             </div>
-            {todos.map((t) => (
-              <div key={t.id} className={`${s.li} ${p.fli} ${t.done ? p.fliDone : ''}`}>
-                {t.done && <Check className={s.iconSm} aria-label='완료' />}
-                <span className={s.etx}>{t.content}</span>
+            {entries.map((e) => (
+              <div key={e.id} className={s.li}>
+                <span className={s.etx}>{e.content}</span>
               </div>
             ))}
             {project.mine && (
@@ -218,7 +217,7 @@ export default function ProjectsTab() {
             )}
           </div>
         ))}
-        {!feedTodos.isLoading && groups.length === 0 && <p className={s.note}>이 날 적힌 업무가 없습니다</p>}
+        {!feedEntries.isLoading && groups.length === 0 && <p className={s.note}>이 날 적힌 업무가 없습니다</p>}
       </div>
 
       {sel != null && (
