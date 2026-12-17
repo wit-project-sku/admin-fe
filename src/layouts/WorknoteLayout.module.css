@@ -1,6 +1,17 @@
 .root {
   min-height: 100vh;
   background: var(--bg-canvas);
+  --bg-canvas: #f7f8fa;
+  --bg-muted: #fafafb;
+  --border: #eceef2;
+  --border-subtle: #f1f2f4;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --wn-sel: #f5f8ff;
+  --wn-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  color: var(--text-primary);
+  font-size: 14px;
 }
 .sticky {
   position: sticky;
@@ -21,19 +32,19 @@
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
   margin-right: 8px;
 }
 .mark {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: var(--radius-md);
-  background: var(--sidebar-bg);
+  background: var(--accent);
   color: #fff;
   display: grid;
   place-items: center;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
 }
 .spacer {
   flex: 1;
@@ -42,38 +53,39 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 .avatar {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: #e2e8f0;
-  color: var(--text-secondary);
+  background: #dbeafe;
+  color: #1d4ed8;
   display: grid;
   place-items: center;
   font-size: 12px;
   font-weight: 600;
 }
 .role {
-  font-size: 11px;
-  color: #94a3b8;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 .tabs {
   background: var(--bg-card);
   border-bottom: 1px solid var(--border);
-  padding: 0 32px;
+  padding: 0 24px;
   display: flex;
   gap: 24px;
-  height: 44px;
+  height: 48px;
   align-items: stretch;
 }
 .tab {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   border-bottom: 2px solid transparent;
+  font-size: 14px;
 }
 .tab:hover {
   color: var(--text-primary);
@@ -92,7 +104,7 @@
   stroke-width: 1.5;
 }
 .main {
-  padding: 24px 32px 80px;
+  padding: 24px 24px 80px;
   max-width: 1440px;
   margin: 0 auto;
 }

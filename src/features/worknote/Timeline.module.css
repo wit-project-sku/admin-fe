@@ -1,23 +1,25 @@
 .tl {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--bg-card);
   overflow-x: auto;
   position: relative;
+  box-shadow: var(--wn-shadow);
 }
 .head {
   display: flex;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
+  background: var(--bg-muted);
   width: max-content;
   min-width: 100%;
 }
 .corner {
-  padding: 8px 12px;
-  color: var(--text-muted);
-  font-size: 12px;
+  padding: 10px 16px;
+  color: #374151;
+  font-size: 13px;
   flex: none;
   box-sizing: border-box;
+  font-weight: 500;
 }
 .days {
   display: flex;
@@ -34,13 +36,13 @@
 .d b {
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 .wk {
-  background: var(--bg-muted);
+  background: transparent;
 }
 .td b {
-  color: var(--accent);
+  color: #fff;
 }
 .body {
   position: relative;
@@ -50,7 +52,7 @@
 .row {
   display: flex;
   align-items: center;
-  height: 36px;
+  height: 48px;
   border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
   outline: none;
@@ -68,12 +70,12 @@
 }
 .name {
   flex: none;
-  padding: 0 12px;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   min-width: 0;
   overflow: hidden;
-  font-size: 13px;
+  font-size: 14px;
   box-sizing: border-box;
 }
 .track {
@@ -83,40 +85,55 @@
 }
 .bar {
   position: absolute;
-  top: 8px;
-  height: 20px;
-  border-radius: 4px;
-  background: #dbe5fb;
+  top: 13px;
+  height: 22px;
+  border-radius: 6px;
+  background: #e5e7eb;
 }
 .me {
-  background: var(--accent);
+  background: #bfdbfe;
 }
 .soon {
   box-shadow: inset 3px 0 0 #f59e0b;
 }
 .dot {
   position: absolute;
-  top: 13px;
+  top: 19px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--accent);
+  background: #4b5563;
   border: 2px solid #fff;
   box-sizing: border-box;
   z-index: 1;
   pointer-events: none;
 }
 .me ~ .dot {
-  background: #fff;
-  border-color: var(--accent);
+  background: var(--accent);
+  border-color: #fff;
 }
 .now {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--accent);
-  opacity: 0.5;
+  width: 0;
+  margin-left: 0;
+  background: none;
+  opacity: 0.25;
   pointer-events: none;
+  border-left: 2px solid var(--accent);
+}
+.wk b {
+  color: #9ca3af;
+}
+.td {
+  background: var(--accent);
+  color: #fff;
+}
+.sel, .sel:hover {
+  background: var(--wn-sel);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.hold {
+  background: repeating-linear-gradient(135deg, #fef3c7 0 6px, #fde68a 6px 8px);
 }

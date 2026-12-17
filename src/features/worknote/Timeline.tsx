@@ -69,7 +69,7 @@ export default function Timeline({ list, from, days, colW, today, selected, onPi
               </div>
               <div className={t.track} style={{ width: days * colW }}>
                 <div
-                  className={`${t.bar} ${p.mine ? t.me : ''} ${soon ? t.soon : ''}`}
+                  className={`${t.bar} ${p.mine ? t.me : ''} ${p.status === 'ON_HOLD' ? t.hold : ''} ${soon ? t.soon : ''}`}
                   style={{ left: st * colW + 2, width: (en - st + 1) * colW - 4 }}
                   title={`${fmtMd(p.startDate)}–${fmtMd(p.endDate)}`}
                 />
