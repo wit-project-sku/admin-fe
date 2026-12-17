@@ -31,6 +31,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.delTag {
+  display: inline-block;
+  flex: none;
+  font-size: 11px;
+  color: var(--red-text);
+  border: 1px solid #fecaca;
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-right: 4px;
+}
 .dur {
   display: inline-block;
   flex: none;
@@ -391,6 +401,14 @@
 .li {
   padding: 6px 0;
   border-top: 1px solid var(--border-subtle);
+}
+.liRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.liRow .etx {
+  flex: 1;
 }
 .etx {
   white-space: pre-wrap;
