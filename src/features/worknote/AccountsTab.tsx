@@ -14,7 +14,7 @@ type StatusTab = '사용 중' | '사용 안 함' | '전체';
 const TABS: StatusTab[] = ['사용 중', '사용 안 함', '전체'];
 const norm = (v: string) => v.toLowerCase().replace(/\s+/g, '');
 
-/** 팀원 계정 — 관리자·개발자에게만. 직원(ROLE_EMPLOYEE) 계정을 만들고 수정·삭제한다. 삭제해도 쓴 기록은 남는다. */
+/** 팀원 계정 — 관리자·개발자에게만. 팀원(ROLE_EMPLOYEE) 계정을 만들고 수정·삭제한다. 삭제해도 쓴 기록은 남는다. */
 export default function AccountsTab() {
   const { data, error, isLoading } = useGetUsers({ pageNum: 1, pageSize: 500, filter: 'ROLE_EMPLOYEE' });
   const [tab, setTab] = useState<StatusTab>('사용 중');
@@ -52,11 +52,11 @@ export default function AccountsTab() {
     <>
       <div className={s.head}>
         <h1>팀원 계정</h1>
-        <span className={s.note}>직원 계정을 만들고 수정합니다 · 관리자에게만 보이는 탭</span>
+        <span className={s.note}>팀원 계정을 만들고 수정합니다 · 관리자에게만 보이는 탭</span>
         <span className={s.spacer} />
         <button type='button' className={`${s.btn} ${s.primary}`} onClick={() => setForm({})}>
           <UserPlus className={s.icon} />
-          직원 계정 만들기
+          팀원 계정 만들기
         </button>
       </div>
       <div className={s.filters}>
@@ -82,7 +82,7 @@ export default function AccountsTab() {
             <th style={{ width: 200 }}>이름</th>
             <th style={{ width: 160 }}>아이디</th>
             <th>이메일</th>
-            <th style={{ width: 160 }}>휴대폰</th>
+            <th style={{ width: 160 }}>전화번호</th>
             <th style={{ width: 130 }}>계정 생성일</th>
             <th style={{ width: 110 }}>상태</th>
             <th style={{ width: 200 }} />
@@ -145,8 +145,8 @@ export default function AccountsTab() {
         </tbody>
       </table>
       <p className={`${s.note} ${a.foot}`}>
-        관리자 · 입점사 계정은 관리자 웹 › 사용자 관리에서 다룹니다. 사용 안 함 · 삭제한 직원은 로그인할 수 없고 팀원별로
-        조회에서 빠집니다. 쓴 기록은 남으며, 삭제한 직원의 기록은 프로젝트 보기에서 관리자가 지울 수 있습니다. 삭제는 되돌릴
+        관리자 · 입점사 계정은 관리자 웹 › 사용자 관리에서 다룹니다. 사용 안 함 · 삭제한 팀원은 로그인할 수 없고 팀원별로
+        조회에서 빠집니다. 쓴 기록은 남으며, 삭제한 팀원의 기록은 프로젝트 보기에서 관리자가 지울 수 있습니다. 삭제는 되돌릴
         수 없습니다
       </p>
       {form && <AccountFormModal user={form.user} onClose={() => setForm(null)} onCreated={() => setTab('사용 중')} />}

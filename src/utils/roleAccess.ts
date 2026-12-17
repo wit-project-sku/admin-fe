@@ -34,7 +34,7 @@ export const isPathAllowedForRole = (role: UserRole | null | undefined, pathname
 
 export const getRoleLabel = (role: UserRole | null | undefined): string => {
   if (role === ROLE_ADMIN) return '관리자';
-  if (role === ROLE_EMPLOYEE) return '직원';
+  if (role === ROLE_EMPLOYEE) return '팀원';
   if (role === ROLE_DEVELOPER) return '개발자';
   if (role === ROLE_USER) return '사용자';
   return '사용자';

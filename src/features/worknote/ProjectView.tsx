@@ -14,7 +14,7 @@ import s from './worknote.module.css';
 
 /**
  * 프로젝트 보기 전용 — 프로젝트 탭 오른쪽 패널, 팀원별로 조회의 창에서 같이 쓴다.
- * 담당 직원이 삭제된 기록은 관리자가 여기서 프로젝트째 또는 업무 한 건씩 지울 수 있다(수정은 안 됨).
+ * 담당 팀원이 삭제된 기록은 관리자가 여기서 프로젝트째 또는 업무 한 건씩 지울 수 있다(수정은 안 됨).
  */
 export default function ProjectView({ id, today, onClose }: { id: number; today: string; onClose: () => void }) {
   const navigate = useNavigate();

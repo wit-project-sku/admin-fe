@@ -77,11 +77,11 @@ function ApiErrorMessageBody({ text }: { text: string }): ReactNode {
 /** 관리자·개발자가 줄 수 있는 역할. 개발자 역할은 화면에서 주지 않는다. */
 const ROLE_OPTIONS = [
   { value: 'ROLE_USER', label: '일반 사용자' },
-  { value: 'ROLE_EMPLOYEE', label: '직원' },
+  { value: 'ROLE_EMPLOYEE', label: '팀원' },
   { value: 'ROLE_ADMIN', label: '관리자' },
 ];
 
-/** 직원은 입점사(ROLE_USER) 계정만 만들고 고친다(다른 역할은 서버가 403). */
+/** 팀원은 입점사(ROLE_USER) 계정만 만들고 고친다(다른 역할은 서버가 403). */
 const EMPLOYEE_ROLE_OPTIONS = [{ value: 'ROLE_USER', label: '일반 사용자' }];
 
 type UserManageModalProps = {

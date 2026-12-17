@@ -9,7 +9,7 @@ export function ProjectTitle({ p, withDuration = true }: { p: WnProject; withDur
       <span className={s.ptitle} title={titleText(p.ownerName, p.title)}>
         W)WIT={p.ownerName ?? '알 수 없음'}&gt;{p.title}
       </span>
-      {p.ownerDeleted && <span className={s.delTag}>삭제된 직원</span>}
+      {p.ownerDeleted && <span className={s.delTag}>삭제된 팀원</span>}
       {withDuration && <span className={`${s.dur} ${s.num}`}>{durationDays(p)}일</span>}
     </>
   );

@@ -17,7 +17,7 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 
 type Props = { user?: UserListItem; onClose: () => void; onCreated?: () => void };
 
-/** 직원 계정 만들기·고치기 — 역할은 언제나 직원(ROLE_EMPLOYEE). 아이디는 바꿀 수 없다. */
+/** 팀원 계정 만들기·고치기 — 역할은 언제나 팀원(ROLE_EMPLOYEE). 아이디는 바꿀 수 없다. */
 export default function AccountFormModal({ user, onClose, onCreated }: Props) {
   const qc = useQueryClient();
   const { createUserAsync, isPending: creating } = useCreateUser();
@@ -36,7 +36,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
     if (!user && !USERNAME.test(username)) return setErr('아이디는 영문 · 숫자 4~20자입니다');
     if ((!user || pw) && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
-    if (!PHONE_DIGITS.test(phone)) return setErr("휴대폰 번호는 '-' 없이 숫자만 입력해 주세요");
+    if (!PHONE_DIGITS.test(phone)) return setErr("전화번호는 '-' 없이 숫자만 입력해 주세요");
     try {
       if (user) {
         await updateUserAsync({
@@ -69,7 +69,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
   };
 
   return (
-    <WnModal title={user ? '직원 계정 수정' : '직원 계정 만들기'} onClose={onClose}>
+    <WnModal title={user ? '팀원 계정 수정' : '팀원 계정 만들기'} onClose={onClose}>
       <div className={s.fGrid}>
         <label className={s.fL} htmlFor='acc-name'>
           이름
@@ -132,7 +132,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
           onChange={(e) => setEmail(e.target.value)}
         />
         <label className={s.fL} htmlFor='acc-phone'>
-          휴대폰
+          전화번호
         </label>
         <input
           id='acc-phone'
