@@ -53,3 +53,19 @@
 .stOn::before, .stOff::before {
   display: none;
 }
+.roleAdmin,
+.roleEmp {
+  display: inline-block;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.roleAdmin {
+  background: #eef4ff;
+  color: #1d4ed8;
+}
+.roleEmp {
+  background: #f3f4f6;
+  color: var(--text-secondary);
+}
