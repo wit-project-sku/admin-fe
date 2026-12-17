@@ -3,6 +3,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { useGetMe } from '../../hooks/auth-api/useGetMe';
 import { getRoleLabel } from '../../utils/roleAccess';
 import AppSwitch from '../../features/worknote/AppSwitch';
+import LogoutButton from './LogoutButton';
 
 type AdminHeaderProps = {
   collapsed?: boolean;
@@ -43,6 +44,7 @@ export default function AdminHeader({ collapsed = false, onToggleSidebar }: Admi
                 <span className={styles.accountRole}>{roleLabel}</span>
               </div>
             </div>
+            <LogoutButton />
           </>
         ) : (
           <span className={styles.noAccount}>로그인이 필요합니다</span>
