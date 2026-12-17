@@ -14,6 +14,7 @@ import type { UserRow } from '../../features/users/userListMappers';
 import type { AdminUserRole } from '../../hooks/user-api/useGetUsers';
 import { canManageAllUsers, useGetMe } from '../../hooks/auth-api/useGetMe';
 import { USER_ROLE_LABELS } from '../../features/users/userListConfig';
+import { PHONE_DIGITS, phoneDigits } from '../../utils/normalizePhone';
 import styles from './UserManageModal.module.css';
 
 type UserFormState = {
@@ -49,6 +50,8 @@ function validateForm(form: UserFormState, mode: 'create' | 'edit'): FieldErrors
   if (!form.name.trim()) e.name = '이름을 입력해 주세요.';
   if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
     e.email = '올바른 이메일 형식을 입력해 주세요.';
+  if (!PHONE_DIGITS.test(form.phoneNumber))
+    e.phoneNumber = "전화번호는 '-' 없이 숫자 9~11자리로 입력해 주세요.";
   return e;
 }
 
@@ -126,7 +129,7 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
       password: '',
       name: source.name,
       email: source.email,
-      phoneNumber: source.phoneNumber ?? '',
+      phoneNumber: phoneDigits(source.phoneNumber),
       role: (source.role as AdminUserRole) ?? 'ROLE_USER',
     });
     setFieldErrors({});
@@ -243,10 +246,11 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
               <InputField
                 label="전화번호"
                 type="tel"
+                inputMode="numeric"
                 error={fieldErrors.phoneNumber}
-                placeholder="01012345678"
+                placeholder="01012345678 ('-' 없이)"
                 value={form.phoneNumber}
-                onChange={(e) => { clearError('phoneNumber'); setForm({ ...form, phoneNumber: e.target.value }); }}
+                onChange={(e) => { clearError('phoneNumber'); setForm({ ...form, phoneNumber: phoneDigits(e.target.value) }); }}
               />
               <DropDownField
                 label="역할"

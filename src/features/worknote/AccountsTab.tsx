@@ -5,6 +5,7 @@ import AccountFormModal from './AccountFormModal';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import { Avatar } from './worknoteDisplay';
 import a from './AccountsTab.module.css';
+import { normalizePhone } from '@/utils/normalizePhone';
 import s from './worknote.module.css';
 
 type StatusTab = '사용 중' | '사용 안 함' | '전체';
@@ -79,7 +80,7 @@ export default function AccountsTab() {
               </td>
               <td className={a.mono}>{u.username}</td>
               <td className={a.mono}>{u.email}</td>
-              <td className={a.mono}>{u.phoneNumber}</td>
+              <td className={a.mono}>{normalizePhone(u.phoneNumber)}</td>
               <td className={s.num}>{u.createdAt ? u.createdAt.slice(0, 10).replaceAll('-', '.') : '—'}</td>
               <td>
                 <span className={u.isActive ? a.stOn : a.stOff}>{u.isActive ? '사용 중' : '사용 안 함'}</span>

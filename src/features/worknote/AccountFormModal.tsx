@@ -6,6 +6,7 @@ import type { UserListItem } from '../../hooks/user-api/useGetUsers';
 import { useUpdateUser } from '../../hooks/user-api/useUpdateUser';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import WnModal from './WnModal';
+import { PHONE_DIGITS, phoneDigits } from '@/utils/normalizePhone';
 import s from './worknote.module.css';
 
 // admin-be SignUpRequest 와 같은 규칙
@@ -13,7 +14,6 @@ const NAME = /^[A-Za-z가-힣0-9 ]{2,20}$/;
 const USERNAME = /^[A-Za-z0-9]{4,20}$/;
 const PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*?&])[A-Za-z\d$@!%*?&]{8,20}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
-const PHONE = /^01[0-9]-?\d{3,4}-?\d{4}$/;
 
 type Props = { user?: UserListItem; onClose: () => void; onCreated?: () => void };
 
@@ -27,7 +27,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
   const [pw, setPw] = useState('');
   const [pwOpen, setPwOpen] = useState(!user);
   const [email, setEmail] = useState(user?.email ?? '');
-  const [phone, setPhone] = useState(user?.phoneNumber ?? '');
+  const [phone, setPhone] = useState(phoneDigits(user?.phoneNumber));
   const [active, setActive] = useState(user?.isActive ?? true);
   const [err, setErr] = useState('');
 
@@ -36,7 +36,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
     if (!user && !USERNAME.test(username)) return setErr('아이디는 영문 · 숫자 4~20자입니다');
     if ((!user || pw) && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
-    if (!PHONE.test(phone.trim())) return setErr('휴대폰 번호를 확인해 주세요');
+    if (!PHONE_DIGITS.test(phone)) return setErr("휴대폰 번호는 '-' 없이 숫자만 입력해 주세요");
     try {
       if (user) {
         await updateUserAsync({
@@ -44,7 +44,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
           body: {
             name: name.trim(),
             email: email.trim(),
-            phoneNumber: phone.trim(),
+            phoneNumber: phone,
             isActive: active,
             ...(pw ? { password: pw } : {}),
           },
@@ -55,7 +55,7 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
           name: name.trim(),
           email: email.trim(),
           password: pw,
-          phoneNumber: phone.trim(),
+          phoneNumber: phone,
           role: 'ROLE_EMPLOYEE',
         });
         onCreated?.();
@@ -137,10 +137,11 @@ export default function AccountFormModal({ user, onClose, onCreated }: Props) {
         <input
           id='acc-phone'
           type='tel'
+          inputMode='numeric'
           className={s.input}
           value={phone}
-          placeholder='010-0000-0000'
-          onChange={(e) => setPhone(e.target.value)}
+          placeholder="01012345678 ('-' 없이)"
+          onChange={(e) => setPhone(phoneDigits(e.target.value))}
         />
         {user && (
           <>

@@ -13,6 +13,7 @@ import {
   USER_ROLE_LABELS,
 } from '../features/users/userListConfig';
 import { canManageAllUsers, useGetMe } from '../hooks/auth-api/useGetMe';
+import { normalizePhone } from '../utils/normalizePhone';
 import { useUserManageList } from '../features/users/useUserManageList';
 
 export default function UserManagePage() {
@@ -126,7 +127,7 @@ export default function UserManagePage() {
                 { label: '역할', value: USER_ROLE_LABELS[detailRow.role] ?? detailRow.role },
                 { label: '상태', value: detailRow.isActive ? '활성' : '비활성' },
                 { label: '이메일', value: detailRow.email },
-                { label: '전화번호', value: detailRow.phoneNumber },
+                { label: '전화번호', value: normalizePhone(detailRow.phoneNumber) },
               ]
             : []
         }
