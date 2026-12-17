@@ -3,11 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useDeleteUser } from '../../hooks/user-api/useDeleteUser';
 import { useGetUsers, type UserListItem } from '../../hooks/user-api/useGetUsers';
+import { useStaffProfileSummaries } from '../../hooks/user-api/useStaffProfile';
+import StaffProfilePanel from './StaffProfilePanel';
+import { dotDate } from './staffProfileFormat';
 import AccountFormModal from './AccountFormModal';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import { Avatar } from './worknoteDisplay';
 import a from './AccountsTab.module.css';
-import { normalizePhone } from '@/utils/normalizePhone';
 import s from './worknote.module.css';
 
 type StatusTab = '사용 중' | '사용 안 함' | '전체';
@@ -22,6 +24,9 @@ export default function AccountsTab() {
   const [form, setForm] = useState<{ user?: UserListItem } | null>(null);
   const [delTarget, setDelTarget] = useState<number | null>(null);
   const [delErr, setDelErr] = useState('');
+  const [open, setOpen] = useState<number | null>(null);
+  const { data: summaries } = useStaffProfileSummaries(true);
+  const info = new Map((summaries ?? []).map((x) => [x.userId, x]));
   const { deleteUserAsync, isPending: deleting } = useDeleteUser();
   const qc = useQueryClient();
 
@@ -52,7 +57,9 @@ export default function AccountsTab() {
     <>
       <div className={s.head}>
         <h1>팀원 계정</h1>
-        <span className={s.note}>팀원 계정을 만들고 수정합니다 · 관리자에게만 보이는 탭</span>
+        <span className={s.note}>
+          팀원 계정을 만들고 수정합니다 · 줄을 누르면 팀원 정보가 열립니다 · 관리자에게만 보이는 탭
+        </span>
         <span className={s.spacer} />
         <button type='button' className={`${s.btn} ${s.primary}`} onClick={() => setForm({})}>
           <UserPlus className={s.icon} />
@@ -81,16 +88,20 @@ export default function AccountsTab() {
           <tr>
             <th style={{ width: 200 }}>이름</th>
             <th style={{ width: 160 }}>아이디</th>
-            <th>이메일</th>
-            <th style={{ width: 160 }}>전화번호</th>
-            <th style={{ width: 130 }}>계정 생성일</th>
+            <th style={{ width: 120 }}>직위</th>
+            <th style={{ width: 130 }}>입사일</th>
+            <th>팀원 정보</th>
             <th style={{ width: 110 }}>상태</th>
             <th style={{ width: 200 }} />
           </tr>
         </thead>
         <tbody>
           {list.map((u) => (
-            <tr key={u.userId} className={u.isActive ? '' : a.off}>
+            <tr
+              key={u.userId}
+              className={`${s.rowClick} ${u.isActive ? '' : a.off} ${open === u.userId ? s.rowSel : ''}`}
+              onClick={() => setOpen(open === u.userId ? null : u.userId)}
+            >
               <td>
                 <div className={s.who}>
                   <Avatar name={u.name} dim={!u.isActive} />
@@ -98,13 +109,17 @@ export default function AccountsTab() {
                 </div>
               </td>
               <td className={a.mono}>{u.username}</td>
-              <td className={a.mono}>{u.email}</td>
-              <td className={a.mono}>{normalizePhone(u.phoneNumber)}</td>
-              <td className={s.num}>{u.createdAt ? u.createdAt.slice(0, 10).replaceAll('-', '.') : '—'}</td>
+              <td>{info.get(u.userId)?.position ?? '—'}</td>
+              <td className={s.num}>{dotDate(info.get(u.userId)?.joinedOn) ?? '—'}</td>
+              <td>
+                <span className={info.get(u.userId)?.filled ? a.stOn : a.stOff}>
+                  {info.get(u.userId)?.filled ? '입력함' : '아직 안 씀'}
+                </span>
+              </td>
               <td>
                 <span className={u.isActive ? a.stOn : a.stOff}>{u.isActive ? '사용 중' : '사용 안 함'}</span>
               </td>
-              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                 {delTarget === u.userId ? (
                   <>
                     <button type='button' className={s.act} onClick={() => setDelTarget(null)}>
@@ -145,10 +160,11 @@ export default function AccountsTab() {
         </tbody>
       </table>
       <p className={`${s.note} ${a.foot}`}>
-        관리자 · 입점사 계정은 관리자 웹 › 사용자 관리에서 다룹니다. 사용 안 함 · 삭제한 팀원은 로그인할 수 없고 팀원별로
-        조회에서 빠집니다. 쓴 기록은 남으며, 삭제한 팀원의 기록은 프로젝트 보기에서 관리자가 지울 수 있습니다. 삭제는 되돌릴
-        수 없습니다
+        관리자 · 입점사 계정은 관리자 웹 › 사용자 관리에서 다룹니다. 사용 안 함 · 삭제한 팀원은 로그인할 수 없고
+        팀원별로 조회에서 빠집니다. 쓴 기록은 남으며, 삭제한 팀원의 기록은 프로젝트 보기에서 관리자가 지울 수 있습니다.
+        삭제는 되돌릴 수 없습니다
       </p>
+      {open != null && <StaffProfilePanel userId={open} onClose={() => setOpen(null)} />}
       {form && <AccountFormModal user={form.user} onClose={() => setForm(null)} onCreated={() => setTab('사용 중')} />}
     </>
   );

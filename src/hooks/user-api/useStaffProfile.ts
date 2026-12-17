@@ -1,0 +1,103 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { APIService } from '../../utils/axios';
+
+/** 팀원 정보(업무노트 마이페이지) — admin-be /api/users/me/profile · /api/users/{id}/profile */
+export type StaffEducation = {
+  degree: string | null;
+  school: string | null;
+  period: string | null;
+  major: string | null;
+};
+export type StaffCareer = { company: string | null; period: string | null; duty: string | null };
+
+export type StaffProfile = {
+  userId: number;
+  username: string;
+  name: string;
+  role: string;
+  email: string | null;
+  phoneNumber: string | null;
+  employeeNo: string | null;
+  position: string | null;
+  /** yyyy-MM-dd */
+  joinedOn: string | null;
+  /** yyyy-MM-dd */
+  birthDate: string | null;
+  personalEmail: string | null;
+  researcherNo: string | null;
+  highestDegree: string | null;
+  skills: string | null;
+  languages: string | null;
+  educations: StaffEducation[];
+  careers: StaffCareer[];
+  filled: boolean;
+};
+
+export type StaffProfileSummary = {
+  userId: number;
+  employeeNo: string | null;
+  position: string | null;
+  joinedOn: string | null;
+  filled: boolean;
+};
+
+/** 보낸 칸만 바뀐다 — 빈 문자열은 지움, 학력·경력은 통째로 */
+export type MyProfileBody = Partial<
+  Pick<
+    StaffProfile,
+    'email' | 'phoneNumber' | 'birthDate' | 'personalEmail' | 'researcherNo' | 'highestDegree' | 'skills' | 'languages'
+  >
+> & { educations?: StaffEducation[]; careers?: StaffCareer[] };
+
+export type StaffHrBody = { employeeNo: string; position: string; joinedOn: string | null };
+
+type Envelope<T> = { data: T };
+const KEY = ['staff-profile'] as const;
+const unwrap = <T>(r: Envelope<T>) => r.data;
+
+export const useMyProfile = () =>
+  useQuery({
+    queryKey: [...KEY, 'me'],
+    queryFn: () => APIService.private.get<Envelope<StaffProfile>>('/users/me/profile').then(unwrap),
+  });
+
+export const useUpdateMyProfile = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MyProfileBody) =>
+      APIService.private.patch<Envelope<StaffProfile>>('/users/me/profile', body).then(unwrap),
+    onSuccess: (p) => {
+      qc.setQueryData([...KEY, 'me'], p);
+      void qc.invalidateQueries({ queryKey: KEY });
+    },
+  });
+};
+
+export const useChangeMyPassword = () =>
+  useMutation({
+    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+      APIService.private.patch('/users/me/password', body),
+  });
+
+export const useStaffProfileSummaries = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...KEY, 'summaries'],
+    queryFn: () => APIService.private.get<Envelope<StaffProfileSummary[]>>('/users/staff/profiles').then(unwrap),
+    enabled,
+  });
+
+export const useStaffProfile = (userId: number | null) =>
+  useQuery({
+    queryKey: [...KEY, 'user', userId],
+    queryFn: () => APIService.private.get<Envelope<StaffProfile>>(`/users/${userId}/profile`).then(unwrap),
+    enabled: userId != null,
+  });
+
+export const useUpdateStaffHr = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, body }: { userId: number; body: StaffHrBody }) =>
+      APIService.private.put<Envelope<StaffProfile>>(`/users/${userId}/profile/hr`, body).then(unwrap),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+  });
+};
