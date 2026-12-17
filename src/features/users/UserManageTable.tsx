@@ -1,6 +1,7 @@
 import shared from '@commons/shared.module.css';
 import { USER_ROLE_LABELS } from './userListConfig';
 import type { UserRow } from './userListMappers';
+import { normalizePhone } from '@/utils/normalizePhone';
 import styles from './UserManageTable.module.css';
 
 const SKELETON_ROWS = 5;
@@ -92,7 +93,7 @@ export function UserManageTable({ loading, error, rows, onEdit, onDelete, onStat
                 <td className={`${shared.td} ${shared.tdBold}`}>{user.username}</td>
                 <td className={shared.td}>{user.name || '-'}</td>
                 <td className={`${shared.td} ${shared.tdMuted}`}>{user.email || '-'}</td>
-                <td className={`${shared.td} ${shared.tdMuted}`}>{user.phoneNumber || '-'}</td>
+                <td className={`${shared.td} ${shared.tdMuted}`}>{normalizePhone(user.phoneNumber)}</td>
                 <td className={`${shared.td} ${shared.tdCenter}`}>
                   <RoleBadge role={user.role} />
                 </td>
