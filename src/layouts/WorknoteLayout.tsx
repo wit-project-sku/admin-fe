@@ -1,8 +1,7 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
-import { ChartGantt, LogOut, NotebookPen, UserCog, Users } from 'lucide-react';
-import { canManageAllUsers, ME_QUERY_KEY, useGetMe } from '../hooks/auth-api/useGetMe';
-import { authStoreApi } from '../stores/authStore';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ChartGantt, NotebookPen, UserCog, Users } from 'lucide-react';
+import { canManageAllUsers, useGetMe } from '../hooks/auth-api/useGetMe';
+import LogoutButton from '../components/common/LogoutButton';
 import { getRoleLabel } from '../utils/roleAccess';
 import AppSwitch from '../features/worknote/AppSwitch';
 import styles from './WorknoteLayout.module.css';
@@ -15,15 +14,6 @@ export default function WorknoteLayout() {
   const { pathname } = useLocation();
   const name = me?.name || me?.username || '';
   const full = pathname.startsWith('/worknote/record');
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  // 관리자 웹 사이드바의 로그아웃과 같은 동작
-  const logout = () => {
-    authStoreApi.clearAuth();
-    queryClient.removeQueries({ queryKey: ME_QUERY_KEY });
-    navigate('/admin/login');
-  };
 
   return (
     <div className={styles.root}>
@@ -41,10 +31,7 @@ export default function WorknoteLayout() {
               <span className={styles.role}>{getRoleLabel(me?.role)}</span>
             </div>
           )}
-          <button type='button' className={styles.logout} onClick={logout}>
-            <LogOut className={styles.icon} />
-            로그아웃
-          </button>
+          <LogoutButton />
         </header>
         <nav className={styles.tabs}>
           <NavLink to='/worknote/projects' className={tabClass}>

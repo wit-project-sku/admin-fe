@@ -1,9 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useMemo, type ReactNode } from 'react';
 import styles from './AdminNav.module.css';
-import { authStoreApi } from '../../stores/authStore';
-import { useQueryClient } from '@tanstack/react-query';
-import { useGetMe, ME_QUERY_KEY, ROLE_USER } from '../../hooks/auth-api/useGetMe';
+import { useGetMe, ROLE_USER } from '../../hooks/auth-api/useGetMe';
 
 type NavItemDef = {
   label: string;
@@ -543,19 +541,12 @@ type AdminNavProps = {
 
 export default function AdminNav({ collapsed = false }: AdminNavProps) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { data: me } = useGetMe();
 
   const visibleGroups = useMemo<NavGroupDef[]>(
     () => (me?.role === ROLE_USER ? USER_NAV_GROUPS : NAV_GROUPS),
     [me?.role],
   );
-
-  const handleLogout = () => {
-    authStoreApi.clearAuth();
-    queryClient.removeQueries({ queryKey: ME_QUERY_KEY });
-    navigate('/admin/login');
-  };
 
   return (
     <aside className={`${styles.sidebar} ${collapsed ? styles.sidebarCollapsed : ''}`}>
@@ -586,16 +577,6 @@ export default function AdminNav({ collapsed = false }: AdminNavProps) {
         ))}
         </div>
 
-        <div className={styles.navFooter}>
-          <button type='button' className={styles.logoutBtn} title='로그아웃' onClick={handleLogout}>
-            <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
-              <path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4' />
-              <polyline points='16 17 21 12 16 7' />
-              <line x1='21' y1='12' x2='9' y2='12' />
-            </svg>
-            <span className={styles.label}>로그아웃</span>
-          </button>
-        </div>
       </nav>
     </aside>
   );
