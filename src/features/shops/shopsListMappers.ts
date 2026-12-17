@@ -11,12 +11,16 @@ export type ShopRow = {
   kioskId?: number | string;
   name: string;
   category?: string;
+  /** 1차 카테고리 — 카테고리 필터 기준. */
+  baseCategory?: string;
   address?: string;
   tel?: string;
   imageUrl?: string;
   imageCount: number;
   /** 키오스크·앱 노출 여부. 응답에 없으면(서버 배포 전) 켜진 것으로 본다. */
   active: boolean;
+  /** 검색 대상(상점명 한국어·영어, 업무코드) — 소문자. */
+  searchTexts: string[];
   /**
    * 전체 상점 응답 원본. 관리자 단건 조회 API가 없어 목록 응답(ShopResponse 전체)을
    * 그대로 보관했다가 수정 폼을 채우는 데 사용한다.
@@ -26,7 +30,7 @@ export type ShopRow = {
 
 export function mapShopListItemToRow(raw: unknown): ShopRow {
   if (raw == null || typeof raw !== 'object') {
-    return { id: '', name: '-', imageCount: 0, active: true, raw: {} };
+    return { id: '', name: '-', imageCount: 0, active: true, searchTexts: [], raw: {} };
   }
   const o = raw as Record<string, unknown>;
 
@@ -37,6 +41,8 @@ export function mapShopListItemToRow(raw: unknown): ShopRow {
   const base = firstStr(o.baseCategoryKr);
   const second = firstStr(o.secondCategoryKr);
   const category = [base, second].filter(Boolean).join(' / ') || undefined;
+
+  const searchTexts = [name, firstStr(o.shopNameEn), firstStr(o.no)].filter(Boolean).map((t) => t.toLowerCase());
 
   const address = firstStr(o.addressKr) || undefined;
   const tel = firstStr(o.tel) || undefined;
@@ -58,11 +64,13 @@ export function mapShopListItemToRow(raw: unknown): ShopRow {
     kioskId,
     name,
     category,
+    baseCategory: base || undefined,
     address,
     tel,
     imageUrl,
     imageCount,
     active,
+    searchTexts,
     raw: o,
   };
 }
