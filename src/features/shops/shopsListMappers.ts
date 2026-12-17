@@ -11,8 +11,10 @@ export type ShopRow = {
   kioskId?: number | string;
   name: string;
   category?: string;
-  /** 1차 카테고리 — 카테고리 필터 기준. */
+  /** 1차 카테고리(예: 인사 뭐먹지). */
   baseCategory?: string;
+  /** 2차(상세) 카테고리 — '번호-이름' 원본(예: 1-코리안바베큐). */
+  secondCategory?: string;
   address?: string;
   tel?: string;
   imageUrl?: string;
@@ -65,6 +67,7 @@ export function mapShopListItemToRow(raw: unknown): ShopRow {
     name,
     category,
     baseCategory: base || undefined,
+    secondCategory: second || undefined,
     address,
     tel,
     imageUrl,
