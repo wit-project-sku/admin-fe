@@ -38,9 +38,6 @@
   font-weight: 500;
   color: var(--text-primary);
 }
-.wk {
-  background: transparent;
-}
 .td b {
   color: #fff;
 }
@@ -50,6 +47,7 @@
   min-width: 100%;
 }
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   height: 48px;
@@ -69,6 +67,9 @@
   background: #eff4ff;
 }
 .name {
+  position: relative;
+  z-index: 1;
+  gap: 8px;
   flex: none;
   padding: 0 16px;
   display: flex;
@@ -89,28 +90,59 @@
   height: 22px;
   border-radius: 6px;
   background: #e5e7eb;
+  overflow: hidden;
+  z-index: 1;
 }
-.me {
-  background: #bfdbfe;
+/* 상태 색 — 진행 중 파랑 · 보류 주황 · 완료 초록. 진한 부분 = 진행률 */
+.b_IN_PROGRESS {
+  background: #dbeafe;
+}
+.b_IN_PROGRESS .fill {
+  background: #93c5fd;
+}
+.b_ON_HOLD {
+  background: #ffedd5;
+}
+.b_ON_HOLD .fill {
+  background: #fdba74;
+}
+.b_DONE {
+  background: #dcfce7;
+}
+.b_DONE .fill {
+  background: #86efac;
+}
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
 }
 .soon {
   box-shadow: inset 3px 0 0 #f59e0b;
 }
-.dot {
+.over {
+  box-shadow: inset 3px 0 0 #dc2626;
+}
+.off {
+  background: #f1f2f4;
+}
+.offCol {
   position: absolute;
-  top: 19px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #4b5563;
-  border: 2px solid #fff;
-  box-sizing: border-box;
-  z-index: 1;
+  top: 0;
+  bottom: 0;
+  background: #f7f8fa;
   pointer-events: none;
 }
-.me ~ .dot {
-  background: var(--accent);
-  border-color: #fff;
+.hname {
+  font-style: normal;
+  font-size: 10px;
+  color: #dc2626;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+.td .hname {
+  color: #fff;
 }
 .now {
   position: absolute;
@@ -123,14 +155,15 @@
   pointer-events: none;
   border-left: 2px solid var(--accent);
 }
-.wk b {
+.off b {
   color: #9ca3af;
 }
 .td {
   background: var(--accent);
   color: #fff;
 }
-.sel, .sel:hover {
+.sel,
+.sel:hover {
   background: var(--wn-sel);
   box-shadow: inset 3px 0 0 var(--accent);
 }

@@ -16,7 +16,18 @@ export const addDays = (s: string, n: number): string => {
 export const daysBetween = (a: string, b: string): number =>
   Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000);
 
-export const mondayOf = (s: string): string => addDays(s, -((toDate(s).getUTCDay() + 6) % 7));
+/** 주는 일요일에 시작한다(구글 캘린더와 같다) */
+export const sundayOf = (s: string): string => addDays(s, -toDate(s).getUTCDay());
+
+export const firstOfMonth = (s: string): string => `${s.slice(0, 7)}-01`;
+export const firstOfYear = (s: string): string => `${s.slice(0, 4)}-01-01`;
+export const addMonths = (s: string, n: number): string => {
+  const d = toDate(firstOfMonth(s));
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return toStr(d);
+};
+export const lastOfMonth = (s: string): string => addDays(addMonths(s, 1), -1);
+export const isWeekend = (s: string): boolean => [0, 6].includes(toDate(s).getUTCDay());
 
 /** 12.16 */
 export const fmtMd = (s: string): string => `${+s.slice(5, 7)}.${+s.slice(8, 10)}`;
@@ -41,5 +52,15 @@ export const longDate = (s: string): string => {
   return `${y}년 ${m}월 ${d}일 ${dow(s)}요일`;
 };
 
-/** 오늘부터 6일 전까지 — 업무를 적을 수 있는 날 */
-export const writableDays = (today: string): string[] => [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, -i));
+/** 쉬는 날 = 주말 + 공휴일·회사 휴무(서버 /holidays) */
+export type HolidayMap = Map<string, string>;
+export const isOff = (s: string, hol: HolidayMap): boolean => isWeekend(s) || hol.has(s);
+
+/** 할 일을 적을 수 있는 날 = 오늘부터 끝일까지(시작일 전이면 시작일부터)의 업무일 */
+export const writableDates = (p: { startDate: string; endDate: string }, today: string, hol: HolidayMap, max = 40) => {
+  const out: string[] = [];
+  for (let d = today > p.startDate ? today : p.startDate; d <= p.endDate && out.length < max; d = addDays(d, 1)) {
+    if (!isOff(d, hol)) out.push(d);
+  }
+  return out;
+};

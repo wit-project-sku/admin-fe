@@ -2,15 +2,16 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { isAxiosError } from 'axios';
 import { APIService } from '../../utils/axios';
 import type {
+  Priority,
   ProjectStatus,
-  WnDayGroup,
   WnEnvelope,
+  WnHoliday,
   WnMemberDetail,
   WnMembersPage,
-  WnMyProject,
   WnProject,
   WnProjectDetail,
-  WnTimelineProject,
+  WnTodo,
+  WnUrgent,
 } from './worknoteTypes';
 
 const WN = ['worknote'] as const;
@@ -29,31 +30,41 @@ export const worknoteErrorMessage = (err: unknown): string => {
   return err instanceof Error ? err.message : '요청을 처리하지 못했습니다.';
 };
 
+/** 남은 할 일이 있어 완료로 바로 못 바꿀 때(409) */
+export const isRemainingConflict = (err: unknown) => isAxiosError(err) && err.response?.status === 409;
+
 export const useTimeline = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
   useQuery({
     queryKey: [...WN, 'timeline', p],
-    queryFn: () => data(api.get<WnEnvelope<WnTimelineProject[]>>('/projects', { params: { ...p, q: qp(p.q) } })),
+    queryFn: () => data(api.get<WnEnvelope<WnProject[]>>('/projects', { params: { ...p, q: qp(p.q) } })),
     placeholderData: keepPreviousData,
   });
 
-export const useDayEntries = (date: string, q?: string) =>
+export const useHolidays = (from: string, to: string) =>
   useQuery({
-    queryKey: [...WN, 'entries', date, q ?? ''],
-    queryFn: () => data(api.get<WnEnvelope<WnDayGroup[]>>('/entries', { params: { date, q: qp(q) } })),
+    queryKey: [...WN, 'holidays', from, to],
+    queryFn: () => data(api.get<WnEnvelope<WnHoliday[]>>('/holidays', { params: { from, to } })),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 60 * 1000,
+  });
+
+export const useUrgent = () =>
+  useQuery({
+    queryKey: [...WN, 'urgent'],
+    queryFn: () => data(api.get<WnEnvelope<WnUrgent>>('/todos/urgent')),
+  });
+
+export const useMyProjects = (q?: string) =>
+  useQuery({
+    queryKey: [...WN, 'mine', q ?? ''],
+    queryFn: () => data(api.get<WnEnvelope<WnProject[]>>('/projects/mine', { params: { q: qp(q) } })),
     placeholderData: keepPreviousData,
   });
 
-export const useMyProjects = (date: string, q?: string) =>
+export const useProjectDetail = (id: number | null) =>
   useQuery({
-    queryKey: [...WN, 'mine', date, q ?? ''],
-    queryFn: () => data(api.get<WnEnvelope<WnMyProject[]>>('/projects/mine', { params: { date, q: qp(q) } })),
-    placeholderData: keepPreviousData,
-  });
-
-export const useProjectDetail = (id: number | null, date?: string) =>
-  useQuery({
-    queryKey: [...WN, 'project', id, date ?? ''],
-    queryFn: () => data(api.get<WnEnvelope<WnProjectDetail>>(`/projects/${id}`, { params: { date } })),
+    queryKey: [...WN, 'project', id],
+    queryFn: () => data(api.get<WnEnvelope<WnProjectDetail>>(`/projects/${id}`)),
     enabled: id != null,
   });
 
@@ -76,25 +87,49 @@ const useWnMutation = <V, R>(fn: (v: V) => Promise<R>) => {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: WN }) });
 };
 
-export type ProjectBody = { title: string; startDate: string; endDate: string };
+export type ProjectBody = { title: string; startDate: string; endDate: string; priority: Priority };
 
 export const useCreateProject = () =>
   useWnMutation((body: ProjectBody) => data(api.post<WnEnvelope<WnProject>>('/projects', body)));
 
+export const useCreateUrgent = () =>
+  useWnMutation((body: { title: string; weight: number }) =>
+    data(api.post<WnEnvelope<WnProject>>('/projects/urgent', body)),
+  );
+
 export const useUpdateProject = () =>
-  useWnMutation(({ id, body }: { id: number; body: ProjectBody & { status: ProjectStatus } }) =>
-    data(api.put<WnEnvelope<WnProject>>(`/projects/${id}`, body)),
+  useWnMutation(({ id, body }: { id: number; body: ProjectBody }) =>
+    data(api.put<WnEnvelope<WnProject & { movedTodos: number }>>(`/projects/${id}`, body)),
+  );
+
+export const useSetStatus = () =>
+  useWnMutation(({ id, status, remaining }: { id: number; status: ProjectStatus; remaining?: 'COMPLETE' | 'DELETE' }) =>
+    data(api.post<WnEnvelope<WnProject & { gatheredTodos: number }>>(`/projects/${id}/status`, { status, remaining })),
   );
 
 export const useDeleteProject = () =>
-  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)));
+  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedTodos: number }>>(`/projects/${id}`)));
 
-export const useCreateEntry = () =>
-  useWnMutation(({ projectId, workDate, content }: { projectId: number; workDate: string; content: string }) =>
-    api.post(`/projects/${projectId}/entries`, { workDate, content }),
+export const useCreateTodo = () =>
+  useWnMutation(
+    ({ projectId, date, content, weight }: { projectId: number; date: string; content: string; weight: number }) =>
+      data(api.post<WnEnvelope<WnTodo>>(`/projects/${projectId}/todos`, { date, content, weight })),
   );
 
-export const useUpdateEntry = () =>
-  useWnMutation(({ id, content }: { id: number; content: string }) => api.put(`/entries/${id}`, { content }));
+export const useUpdateTodo = () =>
+  useWnMutation(({ id, content, weight }: { id: number; content: string; weight: number }) =>
+    data(api.put<WnEnvelope<WnTodo>>(`/todos/${id}`, { content, weight })),
+  );
 
-export const useDeleteEntry = () => useWnMutation((id: number) => api.delete(`/entries/${id}`));
+export const useCheckTodo = () =>
+  useWnMutation(({ id, done }: { id: number; done: boolean }) =>
+    data(api.post<WnEnvelope<WnTodo>>(`/todos/${id}/check`, { done })),
+  );
+
+/** date = 'TODAY' 이면 오늘(주말이면 다음 업무일)로 */
+export const useMoveTodo = () =>
+  useWnMutation(({ id, date }: { id: number; date: string }) =>
+    data(api.post<WnEnvelope<WnTodo>>(`/todos/${id}/move`, { date })),
+  );
+
+export const useDeleteTodo = () => useWnMutation((id: number) => api.delete(`/todos/${id}`));

@@ -6,31 +6,33 @@ import {
   useUpdateProject,
   worknoteErrorMessage,
 } from '../../hooks/worknote-api/useWorknote';
-import type { ProjectStatus, WnProject } from '../../hooks/worknote-api/worknoteTypes';
+import type { Priority, WnProject } from '../../hooks/worknote-api/worknoteTypes';
+import { useHolidayMap } from './useHolidayMap';
 import WnModal from './WnModal';
-import { addDays, daysBetween } from './worknoteDates';
+import { addDays, isOff } from './worknoteDates';
 import { Avatar } from './worknoteDisplay';
-import { STATUS_LABEL, titleText } from './worknoteFormat';
+import { PRIORITIES, PRIORITY_LABEL, titleText } from './worknoteFormat';
 import s from './worknote.module.css';
 
 type Props = {
   /** 고칠 프로젝트. 없으면 새로 만든다 */
   project?: WnProject;
-  entryCount?: number;
+  todoCount?: number;
   myName: string;
   today: string;
   onClose: () => void;
   onSaved?: (id: number | null) => void;
 };
 
-const STATUSES: ProjectStatus[] = ['IN_PROGRESS', 'DONE', 'ON_HOLD'];
-
 /** 프로젝트 만들기·고치기 — 만든 사람이 담당이고, 담당 이름이 제목 앞머리에 들어간다. */
-export default function ProjectFormModal({ project, entryCount = 0, myName, today, onClose, onSaved }: Props) {
+export default function ProjectFormModal({ project, todoCount = 0, myName, today, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(project?.title ?? '');
   const [start, setStart] = useState(project?.startDate ?? today);
   const [end, setEnd] = useState(project?.endDate ?? addDays(today, 4));
-  const [status, setStatus] = useState<ProjectStatus>(project?.status ?? 'IN_PROGRESS');
+  const [priority, setPriority] = useState<Priority>(project?.priority ?? 'MEDIUM');
+  const hol = useHolidayMap(start || today, end || today);
+  let bdays = 0;
+  for (let d = start; start && end && d <= end && bdays < 1000; d = addDays(d, 1)) if (!isOff(d, hol)) bdays++;
   const [confirmDel, setConfirmDel] = useState(false);
   const [err, setErr] = useState('');
   const create = useCreateProject();
@@ -42,10 +44,10 @@ export default function ProjectFormModal({ project, entryCount = 0, myName, toda
     if (!title.trim()) return setErr('프로젝트 이름을 적어 주세요');
     if (!start || !end) return setErr('시작일과 끝일은 꼭 정해야 합니다');
     if (end < start) return setErr('끝일이 시작일보다 빠릅니다');
-    const body = { title: title.trim(), startDate: start, endDate: end };
+    const body = { title: title.trim(), startDate: start, endDate: end, priority };
     try {
       if (project) {
-        await update.mutateAsync({ id: project.id, body: { ...body, status } });
+        await update.mutateAsync({ id: project.id, body });
         onSaved?.(project.id);
       } else {
         const created = await create.mutateAsync(body);
@@ -75,7 +77,6 @@ export default function ProjectFormModal({ project, entryCount = 0, myName, toda
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <Avatar name={project?.ownerName ?? myName} />
           <span>{project?.ownerName ?? myName}</span>
-          <span className={s.note}>만든 사람이 담당합니다 · 제목에 자동으로 들어갑니다</span>
         </div>
         <label className={s.fL} htmlFor='wn-title'>
           프로젝트 이름
@@ -105,25 +106,18 @@ export default function ProjectFormModal({ project, entryCount = 0, myName, toda
             min={start}
             onChange={(e) => setEnd(e.target.value)}
           />
-          <span className={`${s.note} ${s.num}`}>
-            {start && end && end >= start ? `${daysBetween(start, end) + 1}일` : ''}
-          </span>
+          <span className={`${s.note} ${s.num}`}>{start && end && end >= start ? `업무일 ${bdays}일` : ''}</span>
         </div>
-        {project && (
-          <>
-            <span className={s.fL}>상태</span>
-            <div>
-              <div className={`${s.seg} ${s.segDark}`}>
-                {STATUSES.map((st) => (
-                  <button key={st} type='button' className={st === status ? s.on : ''} onClick={() => setStatus(st)}>
-                    {STATUS_LABEL[st]}
-                  </button>
-                ))}
-              </div>
-              {status !== 'IN_PROGRESS' && <p className={s.note}>진행 중이 아니면 업무를 새로 적을 수 없습니다</p>}
-            </div>
-          </>
-        )}
+        <span className={s.fL}>우선순위</span>
+        <div>
+          <div className={`${s.seg} ${s.segDark}`}>
+            {PRIORITIES.map((pr) => (
+              <button key={pr} type='button' className={pr === priority ? s.on : ''} onClick={() => setPriority(pr)}>
+                {PRIORITY_LABEL[pr]}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div className={s.fPreview}>
         <span className={s.note}>표시되는 제목</span>
@@ -135,7 +129,7 @@ export default function ProjectFormModal({ project, entryCount = 0, myName, toda
           (confirmDel ? (
             <>
               <span className={s.fErr} style={{ margin: 0 }}>
-                업무 <span className={s.num}>{entryCount}</span>건도 함께 지워집니다
+                할 일 <span className={s.num}>{todoCount}</span>개도 함께 지워집니다
               </span>
               <button type='button' className={`${s.btn} ${s.danger}`} onClick={remove} disabled={busy}>
                 지우기

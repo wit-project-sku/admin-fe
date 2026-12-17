@@ -12,7 +12,7 @@
 }
 .pmR {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px;
+  grid-template-columns: auto minmax(0, 1fr) 64px 40px;
   gap: 8px;
   align-items: center;
   cursor: pointer;
@@ -60,7 +60,7 @@
 }
 .pp {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px 72px;
+  grid-template-columns: minmax(0, 1fr) 96px 120px;
   gap: 12px;
   align-items: center;
   padding: 12px 14px;

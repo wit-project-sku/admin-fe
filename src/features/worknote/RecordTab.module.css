@@ -45,7 +45,9 @@
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.15s, background-color 0.15s;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
   border-color: #e5e7eb;
 }
 .today:hover:not(:disabled) {
@@ -213,6 +215,121 @@
     grid-template-columns: 1fr;
   }
 }
-.itemOn, .itemOn:hover {
+.itemOn,
+.itemOn:hover {
   background: var(--wn-sel);
+}
+.urgentBtn {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+.urgentBtn:hover {
+  background: #fef2f2;
+}
+.gdot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.gd_IN_PROGRESS {
+  background: #2563eb;
+}
+.gd_ON_HOLD {
+  background: #ea580c;
+}
+.gd_DONE {
+  background: #16a34a;
+}
+.cnt {
+  display: inline-flex;
+  gap: 8px;
+}
+.writer {
+  padding: 12px;
+}
+.dayMissed {
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 12px;
+  border-top: 0;
+  margin-bottom: 4px;
+}
+.dayOver {
+  background: #eff6ff;
+  box-shadow: inset 0 0 0 1px #93c5fd;
+  border-radius: 8px;
+}
+.empty {
+  padding: 16px 0;
+}
+.pastBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.pastBtn:hover {
+  color: var(--text-primary);
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+.dchip {
+  flex: none;
+  width: 52px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.dchip b {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.dchip:hover {
+  background: var(--bg-muted);
+}
+.dchipOn,
+.dchipOn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.dchipOn b {
+  color: #fff;
+}
+.dchipOver {
+  box-shadow: 0 0 0 2px #93c5fd;
+}
+.wRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wInput {
+  flex: 1;
+  min-width: 0;
 }

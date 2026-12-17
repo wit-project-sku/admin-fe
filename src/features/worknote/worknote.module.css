@@ -104,12 +104,196 @@
   font-weight: 500;
 }
 .chipHold {
-  background: #fef3c7;
-  color: #92400e;
+  background: #fff7ed;
+  color: #c2410c;
 }
 .chipDone {
-  background: #f3f4f6;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+/* 우선순위 — 제목 앞 작은 글자 칩. 긴급만 색을 채운다 */
+.prio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-right: 8px;
+  border: 1px solid var(--border);
   color: var(--text-secondary);
+  background: var(--bg-card);
+}
+.prio_URGENT {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
+}
+.prio_HIGH {
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
+.prio_LOW {
+  color: var(--text-muted);
+}
+
+/* 진행 막대 + 일정 경과선 */
+.pbar {
+  position: relative;
+  display: inline-block;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: #eef0f3;
+  flex: none;
+}
+.pbarFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.pbar_soon {
+  background: #f59e0b;
+}
+.pbar_over {
+  background: #dc2626;
+}
+.pbar_idle {
+  background: #c2c7cf;
+}
+.pbar_done {
+  background: #16a34a;
+}
+.pbarNow {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-primary);
+  border-radius: 1px;
+}
+
+/* 상태 버튼 — 진행 중 파랑 · 보류 주황 · 완료 초록 */
+.stBtns {
+  display: inline-flex;
+  gap: 4px;
+}
+.stBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stBtn:hover:not(:disabled) {
+  background: var(--bg-muted);
+}
+.stBtn:disabled {
+  cursor: default;
+}
+.stBtn i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.st_IN_PROGRESS i {
+  background: #2563eb;
+}
+.st_ON_HOLD i {
+  background: #ea580c;
+}
+.st_DONE i {
+  background: #16a34a;
+}
+.stOn.st_IN_PROGRESS {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+  font-weight: 500;
+}
+.stOn.st_ON_HOLD {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
+  font-weight: 500;
+}
+.stOn.st_DONE {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #15803d;
+  font-weight: 500;
+}
+
+/* 할 일 한 줄 */
+.todo {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 7px 0;
+  line-height: 1.5;
+}
+.todo + .todo {
+  border-top: 1px dashed var(--border-subtle);
+}
+.chk {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.chk:disabled {
+  cursor: default;
+}
+.todoDone .etx {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.todoMissed .etx {
+  color: var(--red-text);
+}
+.todoMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.wt {
+  display: inline-flex;
+  gap: 2px;
+}
+.wt i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d1d5db;
+}
+.wt i.wtOn {
+  background: var(--text-secondary);
+}
+.lateTag {
+  color: var(--amber-text);
+}
+.missTag {
+  color: var(--red-text);
+  font-weight: 500;
 }
 
 .avatar {
@@ -614,4 +798,108 @@
 .act.dangerText,
 .btn.dangerText {
   color: var(--red-text);
+}
+.todoBody {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.todoLabel {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.todoLabel .ptitle {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.todoLabel .prio {
+  height: 18px;
+  min-width: 20px;
+  font-size: 11px;
+  margin-right: 6px;
+}
+.todo[draggable='true'] {
+  cursor: grab;
+}
+.grip {
+  color: #c2c7cf;
+}
+.todoEdit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+.todoEditF {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wPick {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  height: 32px;
+  flex: none;
+}
+.wPick button {
+  border: 0;
+  background: var(--bg-card);
+  padding: 0 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.wPick button + button {
+  border-left: 1px solid var(--border);
+}
+.wPick button.on {
+  background: #eff6ff;
+}
+.wPick button.on .wtOn {
+  background: var(--accent);
+}
+.stWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.stAsk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.liRow > .todo {
+  flex: 1;
+  min-width: 0;
+}
+.dayToday {
+  color: var(--accent);
+  font-weight: 600;
+}
+.pctRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.chipSt_IN_PROGRESS {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.chipSt_ON_HOLD {
+  background: #fff7ed;
+  color: #c2410c;
+}
+.chipSt_DONE {
+  background: #f0fdf4;
+  color: #15803d;
 }

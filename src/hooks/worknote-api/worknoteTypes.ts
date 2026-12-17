@@ -1,6 +1,7 @@
 /** 업무노트 서버(wit-worknote-be) 응답 타입. 서버 `src/worknote/schemas.ts` 와 같은 모양. */
 
 export type ProjectStatus = 'IN_PROGRESS' | 'DONE' | 'ON_HOLD';
+export type Priority = 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
 
 export type WnProject = {
   id: number;
@@ -11,58 +12,66 @@ export type WnProject = {
   startDate: string;
   endDate: string;
   status: ProjectStatus;
+  priority: Priority;
   /** 내가 담당인지 */
   mine: boolean;
   /** 담당 계정이 삭제됐는지 */
   ownerDeleted: boolean;
   /** 내가 지울 수 있는지 — 담당이거나, 담당이 삭제됐고 내가 관리자 */
   canDelete: boolean;
+  /** 완료 가중치 ÷ 전체 가중치(%). 할 일이 없으면 null, 완료 상태면 100 */
+  progress: number | null;
+  /** 일정 경과(%) = 시작일부터 오늘까지 지난 업무일 ÷ 전체 업무일 */
+  schedule: number;
+  /** 기간의 업무일 수(주말·공휴일·회사 휴무 제외) */
+  businessDays: number;
+  /** 오늘 뒤로 남은 업무일 */
+  remainingBusinessDays: number;
+  todayTotal: number;
+  todayDone: number;
+  missedCount: number;
 };
 
-export type WnEntry = {
+export type WnTodo = {
   id: number;
   projectId: number;
-  workDate: string;
+  /** 할 일이 속한 날(적은 목록의 날) */
+  date: string;
   content: string;
-  createdAt: string;
-  updatedAt: string;
+  /** 1~3, 클수록 오래 걸리거나 어렵다 */
+  weight: number;
+  done: boolean;
+  /** 실제로 체크한 날 */
+  doneOn: string | null;
+  /** 그날이 지난 뒤 체크했다 */
+  late: boolean;
+  /** 그날이 지나도록 체크하지 않았다(진행 중 프로젝트만) */
+  missed: boolean;
 };
 
-export type WnTimelineProject = WnProject & { entryDates: string[] };
-export type WnMyProject = WnProject & { entryCountOnDate: number };
-export type WnDayGroup = { project: WnProject; entries: WnEntry[] };
+export type WnProjectDetail = { project: WnProject; todos: WnTodo[] };
 
-export type WnProjectDetail = {
-  project: WnProject;
-  wroteDays7: number;
-  entryCount: number;
-  entries: WnEntry[];
-};
+export type WnUrgentRow = { todo: WnTodo; project: WnProject };
+export type WnUrgent = { today: string; urgent: WnUrgentRow[]; missed: WnUrgentRow[]; todayList: WnUrgentRow[] };
 
-export type WnWeekDay = { date: string; wrote: boolean; future: boolean };
+export type WnHoliday = { date: string; name: string; company: boolean };
 
 export type WnMemberRow = {
   userId: number;
   name: string;
   role: string;
   projects: WnProject[];
-  week: WnWeekDay[];
-  wroteDays: number;
-  lastEntry: { projectId: number; workDate: string; content: string } | null;
+  todayTotal: number;
+  todayDone: number;
+  missedCount: number;
 };
 
-export type WnMembersPage = { weekStart: string; weekEnd: string; members: WnMemberRow[] };
+export type WnMembersPage = { members: WnMemberRow[] };
 
-export type WnMemberDetail = {
-  userId: number;
-  name: string;
-  role: string;
+export type WnMemberDetail = WnMemberRow & {
   active: boolean;
   deleted: boolean;
-  week: WnWeekDay[];
-  entries7Count: number;
-  projects: WnProject[];
-  recentEntries: WnEntry[];
+  recentTodos: WnTodo[];
 };
 
 export type WnEnvelope<T> = { success: boolean; code: number; message: string; data: T };

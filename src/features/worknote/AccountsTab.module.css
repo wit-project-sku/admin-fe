@@ -41,7 +41,8 @@
 .tbl td {
   word-break: break-all;
 }
-.stOn, .stOff {
+.stOn,
+.stOff {
   padding: 2px 8px;
   border-radius: 6px;
   font-weight: 500;
@@ -50,7 +51,8 @@
   background: #dcfce7;
   color: #166534;
 }
-.stOn::before, .stOff::before {
+.stOn::before,
+.stOff::before {
   display: none;
 }
 .roleAdmin,

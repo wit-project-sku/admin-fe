@@ -1,90 +1,93 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Lock, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Lock, Pencil, Plus, Siren } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMe } from '../../hooks/auth-api/useGetMe';
-import { useMyProjects, useProjectDetail, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
-import type { WnMyProject } from '../../hooks/worknote-api/worknoteTypes';
-import EntryItem from './EntryItem';
-import EntryWriter from './EntryWriter';
+import {
+  useMoveTodo,
+  useMyProjects,
+  useProjectDetail,
+  worknoteErrorMessage,
+} from '../../hooks/worknote-api/useWorknote';
+import type { ProjectStatus, WnProject, WnTodo } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectFormModal from './ProjectFormModal';
-import { groupByDate } from './worknoteFormat';
+import StatusButtons from './StatusButtons';
+import TodoItem from './TodoItem';
+import TodoWriter from './TodoWriter';
+import UrgentModal from './UrgentModal';
 import { useDebounced } from './useDebounced';
-import { addDays, dayLabel, daysBetween, todayKst } from './worknoteDates';
-import { Progress, ProjectTitle, Range, StatusChip } from './worknoteDisplay';
-import { STATUS_LABEL } from './worknoteFormat';
+import { useHolidayMap } from './useHolidayMap';
+import { dayLabel, isOff, todayKst } from './worknoteDates';
+import { Progress, ProgressBar, ProjectTitle, Range } from './worknoteDisplay';
+import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import r from './RecordTab.module.css';
 import s from './worknote.module.css';
 
 type FormState = { mode: 'new' } | { mode: 'edit'; id: number } | null;
+const ORDER: ProjectStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'DONE'];
+const PRO = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 
-/** 기록 탭 — 내 프로젝트만. 프로젝트 만들기·수정, 업무 적기·수정은 이 탭에서만 한다. */
+/** 기록 탭 — 내 프로젝트만. 프로젝트 만들기·수정·상태, 할 일 적기·체크·옮기기는 이 탭에서 한다. */
 export default function RecordTab() {
   const today = todayKst();
   const { data: me } = useGetMe();
   const [params, setParams] = useSearchParams();
-  const [rday, setRday] = useState(today);
-  const [wday, setWday] = useState(today);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<number | null>(() => Number(params.get('project')) || null);
   const [form, setForm] = useState<FormState>(null);
+  const [urgentOpen, setUrgentOpen] = useState(false);
+  const [wday, setWday] = useState(today);
+  const [showPast, setShowPast] = useState(false);
   const dq = useDebounced(q);
 
-  const mine = useMyProjects(rday, dq);
+  const mine = useMyProjects(dq);
   const all = useMemo(() => mine.data ?? [], [mine.data]);
-  const on = all.filter((p) => p.status === 'IN_PROGRESS' && p.startDate <= rday && p.endDate >= rday);
-  const rest = all.filter((p) => !on.includes(p)).sort((a, b) => (a.startDate < b.startDate ? 1 : -1));
+  const groups = ORDER.map((st) => ({
+    st,
+    list: all
+      .filter((x) => x.status === st)
+      .sort((a, b) => PRO[a.priority] - PRO[b.priority] || (a.endDate < b.endDate ? -1 : 1)),
+  }));
 
-  // 고른 프로젝트가 목록에 없으면(찾기·날짜 이동) 진행 중 첫 번째로
+  // 고른 프로젝트가 목록에 없으면 진행 중 첫 번째로
   useEffect(() => {
     if (!mine.data) return;
     if (sel != null && all.some((p) => p.id === sel)) return;
-    const first = all.find((p) => p.status === 'IN_PROGRESS' && p.startDate <= rday && p.endDate >= rday) ?? all[0];
-    setSel(first?.id ?? null);
-  }, [mine.data, all, sel, rday]);
+    setSel(groups[0].list[0]?.id ?? all[0]?.id ?? null);
+  }, [mine.data, all, sel, groups]);
 
   useEffect(() => {
     if (params.has('project')) setParams({}, { replace: true });
   }, [params, setParams]);
 
-  const detail = useProjectDetail(sel, rday);
+  const detail = useProjectDetail(sel);
   const p = detail.data?.project;
-  const open = p?.status === 'IN_PROGRESS';
-  const entries = detail.data?.entries ?? [];
-  const days = groupByDate(entries);
-  if (open && !days.some(([d]) => d === wday)) {
-    days.push([wday, []]);
-    days.sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  }
+  const todos = detail.data?.todos ?? [];
+  const hol = useHolidayMap(p?.startDate ?? today, p?.endDate ?? today);
+  const left = todos.filter((t) => !t.done).length;
 
-  const moveDay = (n: number) => {
-    const d = addDays(rday, n);
-    setRday(d);
-    // 적을 날은 오늘~6일 전만 고를 수 있다
-    setWday(d <= today && daysBetween(d, today) <= 6 ? d : today);
-  };
-  const pick = (id: number) => {
-    setSel(id);
-    setWday(rday <= today && daysBetween(rday, today) <= 6 ? rday : today);
-  };
-
-  const item = (x: WnMyProject) => (
+  const item = (x: WnProject) => (
     <div
       key={x.id}
       role='button'
       tabIndex={0}
       className={`${r.item} ${x.id === sel ? r.itemOn : ''}`}
-      onClick={() => pick(x.id)}
-      onKeyDown={(e) => e.key === 'Enter' && pick(x.id)}
+      onClick={() => setSel(x.id)}
+      onKeyDown={(e) => e.key === 'Enter' && setSel(x.id)}
     >
       <div className={r.itemT}>
         <ProjectTitle p={x} />
-        <StatusChip status={x.status} />
       </div>
       <div className={r.itemM}>
         <Range p={x} />
-        <Progress p={x} on={rday} />
+        <ProgressBar p={x} today={today} />
+        <Progress p={x} today={today} />
         <span className={`${r.cnt} ${s.num}`}>
-          {x.entryCountOnDate ? `${dayLabel(rday).split(' ')[0]} ${x.entryCountOnDate}건` : '—'}
+          {x.missedCount > 0 && <span className={s.missTag}>놓침 {x.missedCount}</span>}
+          {x.status === 'IN_PROGRESS' && x.todayTotal > 0 && (
+            <span title='오늘 할 일'>
+              오늘 {x.todayDone}/{x.todayTotal}
+            </span>
+          )}
         </span>
       </div>
     </div>
@@ -98,26 +101,6 @@ export default function RecordTab() {
         <div className={r.listH}>
           <div className={r.r1}>
             <h1>기록</h1>
-            <button
-              type='button'
-              className={r.today}
-              disabled={rday === today}
-              onClick={() => {
-                setRday(today);
-                setWday(today);
-              }}
-            >
-              오늘
-            </button>
-            <div className={s.datenav}>
-              <button type='button' className={s.iconBtn} onClick={() => moveDay(-1)} title='전날'>
-                <ChevronLeft className={s.icon} />
-              </button>
-              <span className={s.num}>{dayLabel(rday)}</span>
-              <button type='button' className={s.iconBtn} onClick={() => moveDay(1)} title='다음 날'>
-                <ChevronRight className={s.icon} />
-              </button>
-            </div>
           </div>
           <div className={r.r2}>
             <input
@@ -126,6 +109,15 @@ export default function RecordTab() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
+            <button
+              type='button'
+              className={`${s.btn} ${r.urgentBtn}`}
+              onClick={() => setUrgentOpen(true)}
+              title='긴급 업무'
+            >
+              <Siren className={s.icon} />
+              긴급
+            </button>
             <button type='button' className={`${s.btn} ${s.primary}`} onClick={() => setForm({ mode: 'new' })}>
               <Plus className={s.icon} />새 프로젝트
             </button>
@@ -137,77 +129,84 @@ export default function RecordTab() {
               {worknoteErrorMessage(mine.error)}
             </p>
           )}
-          <div className={r.grp}>
-            {rday === today ? '오늘' : dayLabel(rday)} 진행 중 · <span className={s.num}>{on.length}</span>
-          </div>
-          {on.map(item)}
-          {!mine.isLoading && on.length === 0 && (
-            <p className={`${s.note} ${r.pad}`}>이 날 진행 중인 내 프로젝트가 없습니다</p>
+          {groups.map(({ st, list }) =>
+            list.length === 0 && st !== 'IN_PROGRESS' ? null : (
+              <div key={st}>
+                <div className={r.grp}>
+                  <i className={`${r.gdot} ${r[`gd_${st}`]}`} />
+                  {STATUS_LABEL[st]} · <span className={s.num}>{list.length}</span>
+                </div>
+                {list.map(item)}
+                {!mine.isLoading && list.length === 0 && <p className={`${s.note} ${r.pad}`}>없음</p>}
+              </div>
+            ),
           )}
-          {rest.length > 0 && <div className={r.sep} />}
-          {rest.map(item)}
         </div>
       </section>
 
       <section className={r.detail}>
         <div className={r.detailIn}>
-          {!p && !detail.isLoading && <p className={s.note}>왼쪽에서 프로젝트를 고르거나 새 프로젝트를 만드세요</p>}
+          {!p && !detail.isLoading && <p className={s.note}>프로젝트를 고르거나 새로 만드세요</p>}
           {detail.error && <p className={s.errorBox}>{worknoteErrorMessage(detail.error)}</p>}
           {p && (
             <>
               <div className={r.dTop}>
-                <span>{STATUS_LABEL[p.status]}</span>
+                <StatusButtons key={p.id} p={p} left={left} />
                 <span className={s.spacer} />
-                <button type='button' className={s.btn} onClick={() => setForm({ mode: 'edit', id: p.id })}>
+                <button
+                  type='button'
+                  className={s.iconBtn}
+                  onClick={() => setForm({ mode: 'edit', id: p.id })}
+                  title='프로젝트 수정'
+                >
                   <Pencil className={s.icon} />
-                  프로젝트 수정
                 </button>
               </div>
               <h2 className={r.h2}>
-                <ProjectTitle p={p} />
+                <ProjectTitle p={p} withDuration={false} />
               </h2>
               <div className={r.stats}>
                 <div className={r.stat}>
-                  <span className={r.statL}>
-                    진행도 · <Range p={p} />
+                  <span className={r.statL}>진행률</span>
+                  <span className={s.pctRow}>
+                    <Progress p={p} today={today} big />
+                    <ProgressBar p={p} today={today} w={120} />
                   </span>
-                  <Progress p={p} on={rday} bare big />
+                  <span className={`${s.note} ${s.num}`}>일정 경과 {p.schedule}%</span>
                 </div>
                 <div className={r.stat}>
-                  <span className={r.statL}>최근 7일 중 적은 날</span>
-                  <b className={s.num}>{detail.data?.wroteDays7}일</b>
+                  <span className={r.statL}>남은 업무일</span>
+                  <b className={s.num}>{p.status === 'DONE' ? '–' : `${p.remainingBusinessDays}일`}</b>
+                  <span className={`${s.note} ${s.num}`}>
+                    <Range p={p} /> · 업무일 {p.businessDays}일
+                  </span>
                 </div>
                 <div className={r.stat}>
-                  <span className={r.statL}>적은 업무</span>
-                  <b className={s.num}>{detail.data?.entryCount}건</b>
+                  <span className={r.statL}>오늘 할 일</span>
+                  <b className={s.num}>
+                    {p.todayDone}/{p.todayTotal}
+                  </b>
+                  <span className={`${s.note} ${s.num}`}>
+                    {p.missedCount > 0 ? <span className={s.missTag}>놓침 {p.missedCount}</span> : '놓침 없음'}
+                  </span>
                 </div>
               </div>
-              {open ? (
-                <EntryWriter projectId={p.id} today={today} day={wday} onDayChange={setWday} />
+              {p.status === 'IN_PROGRESS' ? (
+                <TodoWriter p={p} today={today} hol={hol} day={wday} onDayChange={setWday} />
               ) : (
                 <div className={r.locked}>
                   <Lock className={s.icon} />
-                  <span>
-                    {STATUS_LABEL[p.status]} 상태라 업무를 적을 수 없습니다. 다시 적으려면 상태를 진행 중으로 바꾸세요
-                  </span>
-                  <span className={s.spacer} />
-                  <button type='button' className={s.btn} onClick={() => setForm({ mode: 'edit', id: p.id })}>
-                    상태 바꾸기
-                  </button>
+                  {STATUS_LABEL[p.status]}
                 </div>
               )}
-              {days.map(([d, list]) => (
-                <div key={d} className={r.day}>
-                  <span className={`${r.dl} ${s.num} ${d === today ? r.dlToday : ''}`}>{dayLabel(d)}</span>
-                  <div>
-                    {list.length ? (
-                      list.map((e) => <EntryItem key={e.id} entry={e} />)
-                    ) : (
-                      <span className={s.note}>아직 없습니다</span>
-                    )}
-                  </div>
-                </div>
-              ))}
+              <Checklist
+                p={p}
+                todos={todos}
+                today={today}
+                hol={hol}
+                showPast={showPast}
+                onTogglePast={() => setShowPast(!showPast)}
+              />
             </>
           )}
         </div>
@@ -217,13 +216,98 @@ export default function RecordTab() {
         <ProjectFormModal
           key={form.mode === 'edit' ? form.id : 'new'}
           project={form.mode === 'edit' ? (editTarget ?? (p?.id === form.id ? p : undefined)) : undefined}
-          entryCount={form.mode === 'edit' && p?.id === form.id ? detail.data?.entryCount : undefined}
+          todoCount={form.mode === 'edit' && p?.id === form.id ? todos.length : undefined}
           myName={me?.name || me?.username || ''}
           today={today}
           onClose={() => setForm(null)}
           onSaved={(id) => setSel(id)}
         />
       )}
+      {urgentOpen && <UrgentModal onClose={() => setUrgentOpen(false)} onSaved={(id) => setSel(id)} />}
     </div>
+  );
+}
+
+/** 할 일 목록 — 놓친 할 일 → 오늘부터 날짜순 → 지난 할 일(접힘). 날짜 칸에 끌어다 놓으면 옮긴다. */
+function Checklist({
+  p,
+  todos,
+  today,
+  hol,
+  showPast,
+  onTogglePast,
+}: {
+  p: WnProject;
+  todos: WnTodo[];
+  today: string;
+  hol: Map<string, string>;
+  showPast: boolean;
+  onTogglePast: () => void;
+}) {
+  const move = useMoveTodo();
+  const [over, setOver] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+  const missed = todos.filter((t) => t.missed);
+  const coming = groupByDate(todos.filter((t) => t.date >= today)).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const past = todos.filter((t) => t.date < today && !t.missed);
+  const canDrop = (d: string) => p.mine && p.status === 'IN_PROGRESS' && d >= today && !isOff(d, hol);
+  const row = (t: WnTodo) => <TodoItem key={t.id} todo={t} project={p} today={today} hol={hol} editable />;
+
+  return (
+    <>
+      {err && <p className={s.errorBox}>{err}</p>}
+      {missed.length > 0 && (
+        <div className={`${r.day} ${r.dayMissed}`}>
+          <span className={`${r.dl} ${s.missTag}`}>놓침 {missed.length}</span>
+          <div>{missed.map(row)}</div>
+        </div>
+      )}
+      {coming.map(([d, list]) => (
+        <div
+          key={d}
+          className={`${r.day} ${over === d ? r.dayOver : ''}`}
+          onDragOver={(e) => {
+            if (!canDrop(d) || !e.dataTransfer.types.includes('text/wn-todo')) return;
+            e.preventDefault();
+            setOver(d);
+          }}
+          onDragLeave={() => setOver(null)}
+          onDrop={async (e) => {
+            setOver(null);
+            const id = Number(e.dataTransfer.getData('text/wn-todo'));
+            if (!id || list.some((t) => t.id === id)) return;
+            try {
+              await move.mutateAsync({ id, date: d });
+              setErr('');
+            } catch (x) {
+              setErr(worknoteErrorMessage(x));
+            }
+          }}
+        >
+          <span className={`${r.dl} ${s.num} ${d === today ? r.dlToday : ''}`}>
+            {d === today ? `오늘 ${dayLabel(d).split(' ')[1]}` : dayLabel(d)}
+          </span>
+          <div>{list.map(row)}</div>
+        </div>
+      ))}
+      {coming.length === 0 && missed.length === 0 && <p className={`${s.note} ${r.empty}`}>예정된 할 일이 없습니다</p>}
+      {past.length > 0 && (
+        <>
+          <button type='button' className={r.pastBtn} onClick={onTogglePast} aria-expanded={showPast}>
+            {showPast ? <ChevronDown className={s.icon} /> : <ChevronRight className={s.icon} />}
+            지난 할 일 <span className={s.num}>{past.length}</span>
+          </button>
+          {showPast &&
+            groupByDate(past)
+              .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+              .map(([d, list]) => (
+                <div key={d} className={r.day}>
+                  <span className={`${r.dl} ${s.num}`}>{dayLabel(d)}</span>
+                  <div>{list.map(row)}</div>
+                </div>
+              ))}
+        </>
+      )}
+    </>
   );
 }

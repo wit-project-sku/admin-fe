@@ -1,34 +1,37 @@
 import { useState } from 'react';
-import { Eye, NotebookPen, Trash2, X } from 'lucide-react';
+import { NotebookPen, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
-  useDeleteEntry,
   useDeleteProject,
+  useDeleteTodo,
   useProjectDetail,
   worknoteErrorMessage,
 } from '../../hooks/worknote-api/useWorknote';
+import TodoItem from './TodoItem';
+import { useHolidayMap } from './useHolidayMap';
 import { dayLabel, fmtMd } from './worknoteDates';
-import { groupByDate } from './worknoteFormat';
-import { Progress, ProjectTitle, StatusChip } from './worknoteDisplay';
+import { PriorityChip, Progress, ProgressBar, ProjectTitle } from './worknoteDisplay';
+import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import s from './worknote.module.css';
 
 /**
- * 프로젝트 보기 전용 — 프로젝트 탭 오른쪽 패널, 팀원별로 조회의 창에서 같이 쓴다.
- * 담당 팀원이 삭제된 기록은 관리자가 여기서 프로젝트째 또는 업무 한 건씩 지울 수 있다(수정은 안 됨).
+ * 프로젝트 보기 — 프로젝트 탭 오른쪽 패널, 팀원별 조회의 창에서 같이 쓴다.
+ * 내 프로젝트면 할 일 체크는 여기서도 된다. 담당 팀원이 삭제된 기록은 관리자가 지울 수 있다.
  */
 export default function ProjectView({ id, today, onClose }: { id: number; today: string; onClose: () => void }) {
   const navigate = useNavigate();
   const { data, isLoading, error } = useProjectDetail(id);
+  const hol = useHolidayMap(data?.project.startDate ?? today, data?.project.endDate ?? today);
   const delProject = useDeleteProject();
-  const delEntry = useDeleteEntry();
+  const delTodo = useDeleteTodo();
   const [confirmDel, setConfirmDel] = useState(false);
   const [err, setErr] = useState('');
 
   if (isLoading) return <p className={s.empty}>불러오는 중</p>;
   if (error || !data) return <p className={s.errorBox}>{worknoteErrorMessage(error)}</p>;
-  const { project: p, entries } = data;
-  // 남의 기록을 지울 수 있는 경우 = 담당이 삭제됐고 내가 관리자
+  const { project: p, todos } = data;
   const adminDelete = p.canDelete && !p.mine;
+  const done = todos.filter((t) => t.done).length;
 
   const removeProject = async () => {
     try {
@@ -38,10 +41,10 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
       setErr(worknoteErrorMessage(e));
     }
   };
-  const removeEntry = async (entryId: number) => {
-    if (!window.confirm('이 업무를 삭제할까요? 되돌릴 수 없습니다.')) return;
+  const removeTodo = async (todoId: number) => {
+    if (!window.confirm('이 할 일을 삭제할까요? 되돌릴 수 없습니다.')) return;
     try {
-      await delEntry.mutateAsync(entryId);
+      await delTodo.mutateAsync(todoId);
     } catch (e) {
       setErr(worknoteErrorMessage(e));
     }
@@ -50,21 +53,27 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
   return (
     <>
       <div className={s.drawerTop}>
-        <span className={`${s.note} ${s.viewOnly}`}>
-          <Eye className={s.iconSm} /> 보기 전용
+        <span className={`${s.chip} ${s[`chipSt_${p.status}`]}`} style={{ marginLeft: 0 }}>
+          {STATUS_LABEL[p.status]}
         </span>
+        <PriorityChip priority={p.priority} always />
+        <span className={s.spacer} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {p.mine && (
-            <button type='button' className={s.btn} onClick={() => navigate(`/worknote/record?project=${p.id}`)}>
+            <button
+              type='button'
+              className={s.iconBtn}
+              onClick={() => navigate(`/worknote/record?project=${p.id}`)}
+              title='기록 탭에서 열기'
+            >
               <NotebookPen className={s.icon} />
-              기록 탭에서 열기
             </button>
           )}
           {adminDelete &&
             (confirmDel ? (
               <>
                 <span className={s.fErr} style={{ margin: 0 }}>
-                  업무 <span className={s.num}>{data.entryCount}</span>건도 함께 삭제됩니다
+                  할 일 <span className={s.num}>{todos.length}</span>개도 함께 삭제됩니다
                 </span>
                 <button type='button' className={s.btn} onClick={() => setConfirmDel(false)}>
                   취소
@@ -79,56 +88,59 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
                 </button>
               </>
             ) : (
-              <button type='button' className={`${s.btn} ${s.ghost} ${s.dangerText}`} onClick={() => setConfirmDel(true)}>
-                <Trash2 className={s.icon} />
-                기록 삭제
+              <button type='button' className={s.iconBtn} title='기록 삭제' onClick={() => setConfirmDel(true)}>
+                <Trash2 className={`${s.icon} ${s.dangerText}`} />
               </button>
             ))}
-          <button type='button' className={`${s.btn} ${s.ghost}`} onClick={onClose} title='닫기'>
+          <button type='button' className={s.iconBtn} onClick={onClose} title='닫기'>
             <X className={s.icon} />
           </button>
         </div>
       </div>
       <h2 className={s.drawerTitle}>
-        <ProjectTitle p={p} />
-        <StatusChip status={p.status} />
+        <ProjectTitle p={p} withDuration={false} />
       </h2>
       <div className={s.dstats}>
         <div>
           기간
           <b className={s.num} style={{ fontSize: 13 }}>
-            {fmtMd(p.startDate)} – {fmtMd(p.endDate)}
+            {fmtMd(p.startDate)} – {fmtMd(p.endDate)} · {p.businessDays}일
           </b>
         </div>
         <div>
-          진행도
-          <Progress p={p} on={today} bare big />
+          진행률
+          <span className={s.pctRow}>
+            <Progress p={p} today={today} big />
+            <ProgressBar p={p} today={today} />
+          </span>
         </div>
         <div>
-          최근 7일 중 적은 날<b className={s.num}>{data.wroteDays7}일</b>
+          남은 업무일<b className={s.num}>{p.status === 'DONE' ? '–' : `${p.remainingBusinessDays}일`}</b>
         </div>
         <div>
-          업무<b className={s.num}>{data.entryCount}건</b>
+          할 일
+          <b className={s.num}>
+            {done}/{todos.length}
+          </b>
         </div>
       </div>
       {err && <p className={s.errorBox}>{err}</p>}
-      {entries.length === 0 && <p className={s.note}>아직 적힌 업무가 없습니다</p>}
-      {groupByDate(entries).map(([date, list]) => (
+      {todos.length === 0 && <p className={s.note}>할 일이 없습니다</p>}
+      {groupByDate(todos).map(([date, list]) => (
         <div key={date}>
-          <div className={s.dayH}>{dayLabel(date)}</div>
-          {list.map((e) => (
-            <div key={e.id} className={`${s.li} ${s.liRow}`}>
-              <span className={s.etx}>{e.content}</span>
+          <div className={`${s.dayH} ${date === today ? s.dayToday : ''}`}>{dayLabel(date)}</div>
+          {list.map((t) => (
+            <div key={t.id} className={s.liRow}>
+              <TodoItem todo={t} project={p} today={today} hol={hol} />
               {adminDelete && (
                 <button
                   type='button'
-                  className={`${s.act} ${s.dangerText}`}
-                  title='이 업무 삭제'
-                  onClick={() => removeEntry(e.id)}
-                  disabled={delEntry.isPending}
+                  className={s.iconBtn}
+                  title='이 할 일 삭제'
+                  onClick={() => removeTodo(t.id)}
+                  disabled={delTodo.isPending}
                 >
-                  <Trash2 className={s.iconSm} />
-                  <span>삭제</span>
+                  <Trash2 className={`${s.iconSm} ${s.dangerText}`} />
                 </button>
               )}
             </div>
