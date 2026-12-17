@@ -9,7 +9,7 @@ import m from './MyPage.module.css';
 import p from './StaffProfilePanel.module.css';
 import s from './worknote.module.css';
 
-/** 팀원 계정 › 팀원 정보 — 관리자는 사번·직위·입사일만 고치고, 본인이 쓴 칸은 읽기만 한다. */
+/** 팀원 계정 › 팀원 정보 — 관리자는 직위·입사일만 고치고, 본인이 쓴 칸은 읽기만 한다. */
 export default function StaffProfilePanel({ userId, onClose }: { userId: number; onClose: () => void }) {
   const { data: d, error } = useStaffProfile(userId);
   const [editHr, setEditHr] = useState(false);
@@ -45,7 +45,6 @@ export default function StaffProfilePanel({ userId, onClose }: { userId: number;
               }
             >
               <div className={p.grid}>
-                <V label='사번' v={d.employeeNo} />
                 <V label='직위' v={d.position} />
                 <V label='입사일' v={dotDate(d.joinedOn)} />
               </div>
@@ -56,10 +55,8 @@ export default function StaffProfilePanel({ userId, onClose }: { userId: number;
             <div className={p.grid}>
               <V label='생년월일' v={dotDate(d.birthDate)} />
               <V label='전화번호' v={d.phoneNumber ? normalizePhone(d.phoneNumber) : null} />
-              <V label='회사 이메일' v={d.email} />
-              <V label='개인 이메일' v={d.personalEmail} />
+              <V label='업무용 이메일' v={d.email} />
               <V label='국가연구자번호' v={d.researcherNo} />
-              <V label='최종학위' v={d.highestDegree} />
             </div>
           </Box>
           <Box title='학력'>
@@ -115,7 +112,6 @@ function V({ label, v }: { label: string; v: string | null | undefined }) {
 function HrForm({ d, onDone }: { d: StaffProfile; onDone: () => void }) {
   const { mutateAsync, isPending } = useUpdateStaffHr();
   const [v, setV] = useState({
-    employeeNo: d.employeeNo ?? '',
     position: d.position ?? '',
     joinedOn: d.joinedOn ?? '',
   });
@@ -123,7 +119,10 @@ function HrForm({ d, onDone }: { d: StaffProfile; onDone: () => void }) {
   const save = async () => {
     setErr('');
     try {
-      await mutateAsync({ userId: d.userId, body: { ...v, joinedOn: v.joinedOn || null } });
+      await mutateAsync({
+        userId: d.userId,
+        body: { ...v, employeeNo: d.employeeNo ?? '', joinedOn: v.joinedOn || null },
+      });
       onDone();
     } catch (e) {
       setErr(worknoteErrorMessage(e));
@@ -136,20 +135,11 @@ function HrForm({ d, onDone }: { d: StaffProfile; onDone: () => void }) {
       </h3>
       <div className={p.grid}>
         <label className={m.f}>
-          <span className={m.fl}>사번</span>
-          <input
-            className={s.input}
-            maxLength={20}
-            value={v.employeeNo}
-            autoFocus
-            onChange={(e) => setV({ ...v, employeeNo: e.target.value })}
-          />
-        </label>
-        <label className={m.f}>
           <span className={m.fl}>직위</span>
           <input
             className={s.input}
             maxLength={30}
+            autoFocus
             placeholder='예: 대리'
             value={v.position}
             onChange={(e) => setV({ ...v, position: e.target.value })}

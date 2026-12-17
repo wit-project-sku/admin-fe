@@ -5,8 +5,8 @@ import type { WnEntry } from '../../hooks/worknote-api/worknoteTypes';
 import r from './RecordTab.module.css';
 import s from './worknote.module.css';
 
-/** 기록 탭의 업무 한 줄 — 수정 버튼은 늘 보이고, 누르면 그 자리에서 고친다. */
-export default function EntryItem({ entry }: { entry: WnEntry }) {
+/** 업무 기록 한 덩이 — 기록 탭에서는 수정 버튼이 늘 보이고, 누르면 그 자리에서 고친다. */
+export default function EntryItem({ entry, editable = false }: { entry: WnEntry; editable?: boolean }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(entry.content);
   const [err, setErr] = useState('');
@@ -25,6 +25,7 @@ export default function EntryItem({ entry }: { entry: WnEntry }) {
     }
   };
   const remove = async () => {
+    if (!window.confirm('이 기록을 지울까요? 되돌릴 수 없습니다.')) return;
     try {
       await del.mutateAsync(entry.id);
     } catch (e) {
@@ -36,18 +37,20 @@ export default function EntryItem({ entry }: { entry: WnEntry }) {
     return (
       <div className={r.e}>
         <span className={s.etx}>{entry.content}</span>
-        <button
-          type='button'
-          className={s.act}
-          title='이 업무 수정'
-          onClick={() => {
-            setText(entry.content);
-            setEditing(true);
-          }}
-        >
-          <Pencil className={s.iconSm} />
-          <span>수정</span>
-        </button>
+        {editable && (
+          <button
+            type='button'
+            className={s.act}
+            title='이 업무 수정'
+            onClick={() => {
+              setText(entry.content);
+              setEditing(true);
+            }}
+          >
+            <Pencil className={s.iconSm} />
+            <span>수정</span>
+          </button>
+        )}
       </div>
     );
   }

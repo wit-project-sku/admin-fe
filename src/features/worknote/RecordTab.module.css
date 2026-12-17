@@ -45,7 +45,9 @@
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
-  transition: color 0.15s, background-color 0.15s;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
   border-color: #e5e7eb;
 }
 .today:hover:not(:disabled) {
@@ -123,7 +125,7 @@
   box-shadow: var(--wn-shadow);
 }
 .detailIn {
-  max-width: 880px;
+  max-width: 1200px;
   padding: 24px 32px 64px;
 }
 .dTop {
@@ -213,6 +215,42 @@
     grid-template-columns: 1fr;
   }
 }
-.itemOn, .itemOn:hover {
+.itemOn,
+.itemOn:hover {
   background: var(--wn-sel);
+}
+.gdot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.gd_IN_PROGRESS {
+  background: #2563eb;
+}
+.gd_ON_HOLD {
+  background: #ea580c;
+}
+.gd_DONE {
+  background: #16a34a;
+}
+.cnt {
+  display: inline-flex;
+  gap: 8px;
+}
+.empty {
+  padding: 16px 0;
+}
+.pgPick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.pgPick select {
+  width: auto;
+  height: 30px;
 }

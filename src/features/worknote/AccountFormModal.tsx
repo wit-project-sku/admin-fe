@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { KeyRound } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateUser } from '../../hooks/user-api/useCreateUser';
 import type { AdminUserRole, UserListItem } from '../../hooks/user-api/useGetUsers';
@@ -28,7 +27,8 @@ type Props = {
   onCreated?: () => void;
 };
 
-/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자(관리자는 2명까지, 내 권한은 못 바꿈). 아이디는 바꿀 수 없다. */
+/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자(관리자는 2명까지, 내 권한은 못 바꿈). 아이디는 바꿀 수 없고,
+ * 비밀번호는 만들 때만 정한다(그 뒤에는 본인만 마이페이지에서 바꾼다). */
 export default function AccountFormModal({ user, adminCount, meId, onClose, onCreated }: Props) {
   const qc = useQueryClient();
   const { createUserAsync, isPending: creating } = useCreateUser();
@@ -36,7 +36,6 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
   const [name, setName] = useState(user?.name ?? '');
   const [username, setUsername] = useState(user?.username ?? '');
   const [pw, setPw] = useState('');
-  const [pwOpen, setPwOpen] = useState(!user);
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState(phoneDigits(user?.phoneNumber));
   const [active, setActive] = useState(user?.isActive ?? true);
@@ -48,7 +47,7 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
   const save = async () => {
     if (!NAME.test(name.trim())) return setErr('이름은 2~20자, 한글 · 영문 · 숫자로 적어 주세요');
     if (!user && !USERNAME.test(username)) return setErr('아이디는 영문 · 숫자 4~20자입니다');
-    if ((!user || pw) && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
+    if (!user && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
     if (!PHONE_DIGITS.test(phone)) return setErr("전화번호는 '-' 없이 숫자만 입력해 주세요");
     try {
@@ -61,7 +60,6 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
             phoneNumber: phone,
             isActive: active,
             ...(role !== user.role ? { role } : {}),
-            ...(pw ? { password: pw } : {}),
           },
         });
       } else {
@@ -112,28 +110,20 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
             onChange={(e) => setUsername(e.target.value)}
           />
         )}
-        <span className={s.fL}>비밀번호</span>
-        {pwOpen ? (
-          <div>
-            <input
-              type='password'
-              className={s.input}
-              value={pw}
-              autoComplete='new-password'
-              autoFocus={!!user}
-              onChange={(e) => setPw(e.target.value)}
-            />
-            <p className={s.note}>
-              8~20자, 영문 · 숫자 · 특수문자($@!%*?&)를 섞어서{user ? ' · 비워 두면 그대로' : ''}
-            </p>
-          </div>
-        ) : (
-          <div>
-            <button type='button' className={s.btn} onClick={() => setPwOpen(true)}>
-              <KeyRound className={s.icon} />
-              비밀번호 새로 정하기
-            </button>
-          </div>
+        {!user && (
+          <>
+            <span className={s.fL}>비밀번호</span>
+            <div>
+              <input
+                type='password'
+                className={s.input}
+                value={pw}
+                autoComplete='new-password'
+                onChange={(e) => setPw(e.target.value)}
+              />
+              <p className={s.note}>8~20자, 영문 · 숫자 · 특수문자($@!%*?&)를 섞어서</p>
+            </div>
+          </>
         )}
         <label className={s.fL} htmlFor='acc-email'>
           이메일

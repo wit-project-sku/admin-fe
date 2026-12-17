@@ -47,14 +47,12 @@ export default function MyPage() {
           <div className={m.nm}>{p.name}</div>
           <div className={m.pos}>{[p.position, getRoleLabel(p.role as UserRole)].filter(Boolean).join(' · ')}</div>
           <dl className={m.kv}>
-            <dt>사번</dt>
-            <dd className={s.num}>{p.employeeNo ?? '—'}</dd>
             <dt>입사일</dt>
             <dd className={s.num}>{dotDate(p.joinedOn) ?? '—'}</dd>
             <dt>아이디</dt>
             <dd>{p.username}</dd>
           </dl>
-          <p className={m.hint}>사번 · 직위 · 입사일은 관리자가 입력합니다</p>
+          <p className={m.hint}>직위 · 입사일은 관리자가 입력합니다</p>
           <button type='button' className={`${s.btn} ${m.full}`} onClick={() => setPwOpen(true)}>
             <KeyRound className={s.icon} />
             비밀번호 변경
@@ -68,10 +66,8 @@ export default function MyPage() {
               <div className={m.grid}>
                 <F label='생년월일' v={dotDate(p.birthDate)} num />
                 <F label='전화번호' v={p.phoneNumber ? normalizePhone(p.phoneNumber) : null} num />
-                <F label='회사 이메일' v={p.email} />
-                <F label='개인 이메일' v={p.personalEmail} />
+                <F label='업무용 이메일' v={p.email} />
                 <F label='국가연구자번호' v={p.researcherNo} num />
-                <F label='최종학위' v={p.highestDegree} />
               </div>
             </Sec>
           )}
@@ -224,15 +220,12 @@ function BasicForm({ p, onDone }: FormProps) {
     birthDate: p.birthDate ?? '',
     phoneNumber: p.phoneNumber ?? '',
     email: p.email ?? '',
-    personalEmail: p.personalEmail ?? '',
     researcherNo: p.researcherNo ?? '',
-    highestDegree: p.highestDegree ?? '',
   });
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   const bad = {
     phoneNumber: !PHONE.test(v.phoneNumber) ? "전화번호는 '-' 없이 숫자 9~11자리로 입력해 주세요" : '',
-    email: !EMAIL.test(v.email) ? '회사 이메일 형식이 올바르지 않습니다' : '',
-    personalEmail: v.personalEmail && !EMAIL.test(v.personalEmail) ? '개인 이메일 형식이 올바르지 않습니다' : '',
+    email: !EMAIL.test(v.email) ? '업무용 이메일 형식이 올바르지 않습니다' : '',
     researcherNo: v.researcherNo && !/^\d{1,20}$/.test(v.researcherNo) ? '국가연구자번호는 숫자만 입력해 주세요' : '',
   };
   const [tried, setTried] = useState(false);
@@ -259,20 +252,12 @@ function BasicForm({ p, onDone }: FormProps) {
             onChange={(e) => setV({ ...v, phoneNumber: phoneDigits(e.target.value) })}
           />
         </Field>
-        <Field label='회사 이메일' err={errOf('email')}>
+        <Field label='업무용 이메일' err={errOf('email')}>
           <input
             type='email'
             className={`${s.input} ${errOf('email') ? m.bad : ''}`}
             value={v.email}
             onChange={set('email')}
-          />
-        </Field>
-        <Field label='개인 이메일' err={errOf('personalEmail')}>
-          <input
-            type='email'
-            className={`${s.input} ${errOf('personalEmail') ? m.bad : ''}`}
-            value={v.personalEmail}
-            onChange={set('personalEmail')}
           />
         </Field>
         <Field label='국가연구자번호' err={errOf('researcherNo')}>
@@ -282,14 +267,6 @@ function BasicForm({ p, onDone }: FormProps) {
             value={v.researcherNo}
             onChange={set('researcherNo')}
           />
-        </Field>
-        <Field label='최종학위'>
-          <select className={s.input} value={v.highestDegree} onChange={set('highestDegree')}>
-            <option value=''>선택 안 함</option>
-            {DEGREES.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
         </Field>
       </div>
     </EditSec>

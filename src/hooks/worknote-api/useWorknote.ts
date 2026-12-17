@@ -2,15 +2,15 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { isAxiosError } from 'axios';
 import { APIService } from '../../utils/axios';
 import type {
+  Priority,
   ProjectStatus,
-  WnDayGroup,
   WnEnvelope,
+  WnHoliday,
   WnMemberDetail,
   WnMembersPage,
-  WnMyProject,
   WnProject,
   WnProjectDetail,
-  WnTimelineProject,
+  WnEntry,
 } from './worknoteTypes';
 
 const WN = ['worknote'] as const;
@@ -32,28 +32,37 @@ export const worknoteErrorMessage = (err: unknown): string => {
 export const useTimeline = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
   useQuery({
     queryKey: [...WN, 'timeline', p],
-    queryFn: () => data(api.get<WnEnvelope<WnTimelineProject[]>>('/projects', { params: { ...p, q: qp(p.q) } })),
+    queryFn: () => data(api.get<WnEnvelope<WnProject[]>>('/projects', { params: { ...p, q: qp(p.q) } })),
     placeholderData: keepPreviousData,
   });
 
-export const useDayEntries = (date: string, q?: string) =>
+/** 기간의 업무 기록 — 프로젝트 목록과 같은 거름(기간·상태·검색) */
+export const useRangeEntries = (p: { from: string; to: string; status?: ProjectStatus; q?: string }) =>
   useQuery({
-    queryKey: [...WN, 'entries', date, q ?? ''],
-    queryFn: () => data(api.get<WnEnvelope<WnDayGroup[]>>('/entries', { params: { date, q: qp(q) } })),
+    queryKey: [...WN, 'entries', p],
+    queryFn: () => data(api.get<WnEnvelope<WnEntry[]>>('/entries', { params: { ...p, q: qp(p.q) } })),
     placeholderData: keepPreviousData,
   });
 
-export const useMyProjects = (date: string, q?: string) =>
+export const useHolidays = (from: string, to: string) =>
   useQuery({
-    queryKey: [...WN, 'mine', date, q ?? ''],
-    queryFn: () => data(api.get<WnEnvelope<WnMyProject[]>>('/projects/mine', { params: { date, q: qp(q) } })),
+    queryKey: [...WN, 'holidays', from, to],
+    queryFn: () => data(api.get<WnEnvelope<WnHoliday[]>>('/holidays', { params: { from, to } })),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 60 * 1000,
+  });
+
+export const useMyProjects = (q?: string) =>
+  useQuery({
+    queryKey: [...WN, 'mine', q ?? ''],
+    queryFn: () => data(api.get<WnEnvelope<WnProject[]>>('/projects/mine', { params: { q: qp(q) } })),
     placeholderData: keepPreviousData,
   });
 
-export const useProjectDetail = (id: number | null, date?: string) =>
+export const useProjectDetail = (id: number | null) =>
   useQuery({
-    queryKey: [...WN, 'project', id, date ?? ''],
-    queryFn: () => data(api.get<WnEnvelope<WnProjectDetail>>(`/projects/${id}`, { params: { date } })),
+    queryKey: [...WN, 'project', id],
+    queryFn: () => data(api.get<WnEnvelope<WnProjectDetail>>(`/projects/${id}`)),
     enabled: id != null,
   });
 
@@ -76,25 +85,47 @@ const useWnMutation = <V, R>(fn: (v: V) => Promise<R>) => {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: WN }) });
 };
 
-export type ProjectBody = { title: string; startDate: string; endDate: string };
+export type ProjectBody = { title: string; startDate: string; endDate: string; priority: Priority };
 
 export const useCreateProject = () =>
   useWnMutation((body: ProjectBody) => data(api.post<WnEnvelope<WnProject>>('/projects', body)));
 
 export const useUpdateProject = () =>
-  useWnMutation(({ id, body }: { id: number; body: ProjectBody & { status: ProjectStatus } }) =>
+  useWnMutation(({ id, body }: { id: number; body: ProjectBody }) =>
     data(api.put<WnEnvelope<WnProject>>(`/projects/${id}`, body)),
   );
 
-export const useDeleteProject = () =>
-  useWnMutation((id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)));
+export const useSetStatus = () =>
+  useWnMutation(({ id, status }: { id: number; status: ProjectStatus }) =>
+    data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/status`, { status })),
+  );
+
+/** 진행률 직접 입력(0~100, 10 단위) — 기록과 무관 */
+export const useSetProgress = () =>
+  useWnMutation(({ id, progress }: { id: number; progress: number }) =>
+    data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/progress`, { progress })),
+  );
+
+export const useDeleteProject = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => data(api.delete<WnEnvelope<{ deletedEntries: number }>>(`/projects/${id}`)),
+    // 지운 프로젝트의 상세는 다시 받지 않는다(404)
+    onSuccess: (_r, id) => {
+      qc.removeQueries({ queryKey: [...WN, 'project', id] });
+      return qc.invalidateQueries({ queryKey: WN });
+    },
+  });
+};
 
 export const useCreateEntry = () =>
   useWnMutation(({ projectId, workDate, content }: { projectId: number; workDate: string; content: string }) =>
-    api.post(`/projects/${projectId}/entries`, { workDate, content }),
+    data(api.post<WnEnvelope<WnEntry>>(`/projects/${projectId}/entries`, { workDate, content })),
   );
 
 export const useUpdateEntry = () =>
-  useWnMutation(({ id, content }: { id: number; content: string }) => api.put(`/entries/${id}`, { content }));
+  useWnMutation(({ id, content }: { id: number; content: string }) =>
+    data(api.put<WnEnvelope<WnEntry>>(`/entries/${id}`, { content })),
+  );
 
-export const useDeleteEntry = () => useWnMutation((id: number) => api.delete(`/entries/${id}`));
+export const useDeleteEntry = () => useWnMutation((id: number) => data(api.delete<WnEnvelope<null>>(`/entries/${id}`)));
