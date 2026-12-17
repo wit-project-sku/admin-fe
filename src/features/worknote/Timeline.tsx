@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { WnTimelineProject } from '../../hooks/worknote-api/worknoteTypes';
 import { addDays, dayLabel, daysBetween, dow, fmtMd } from './worknoteDates';
 import { ProjectTitle } from './worknoteDisplay';
@@ -9,6 +10,7 @@ type Props = {
   list: WnTimelineProject[];
   from: string;
   days: number;
+  /** 날짜 칸 최소 폭 — 화면이 넓으면 남는 폭만큼 늘린다 */
   colW: number;
   today: string;
   selected: number | null;
@@ -18,13 +20,23 @@ type Props = {
 const NAME_W = 420;
 
 /** 기간 타임라인 — 프로젝트 = 가로 막대, 오늘 세로선, 업무를 적은 날 점. */
-export default function Timeline({ list, from, days, colW, today, selected, onPick }: Props) {
+export default function Timeline({ list, from, days, colW: minColW, today, selected, onPick }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setBoxW(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const colW = Math.max(minColW, Math.floor((boxW - NAME_W) / days));
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
   const todayIdx = daysBetween(from, today);
   const showNow = todayIdx >= 0 && todayIdx < days;
 
   return (
-    <div className={t.tl}>
+    <div className={t.tl} ref={box}>
       <div className={t.head}>
         <div className={t.corner} style={{ width: NAME_W }}>
           프로젝트

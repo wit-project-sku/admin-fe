@@ -1,10 +1,13 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ChartGantt, NotebookPen, UserCog, Users } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChartGantt, NotebookPen, UserCog, Users } from 'lucide-react';
 import { canManageAllUsers, useGetMe } from '../hooks/auth-api/useGetMe';
 import LogoutButton from '../components/common/LogoutButton';
 import { getRoleLabel } from '../utils/roleAccess';
 import AppSwitch from '../features/worknote/AppSwitch';
 import styles from './WorknoteLayout.module.css';
+
+/** 연구자 노트 — 연구노트 파일을 모아 둔 구글 드라이브 폴더(공유받은 계정만 열린다) */
+const RESEARCH_NOTE_URL = 'https://drive.google.com/drive/u/0/folders/1ZFBGL78qU8YQHxHQe88WrEXn356I-eX5';
 
 const tabClass = ({ isActive }: { isActive: boolean }) => (isActive ? `${styles.tab} ${styles.on}` : styles.tab);
 
@@ -46,6 +49,11 @@ export default function WorknoteLayout() {
             <Users className={styles.icon} />
             팀원별로 조회
           </NavLink>
+          <a href={RESEARCH_NOTE_URL} target='_blank' rel='noopener noreferrer' className={styles.tab}>
+            <BookOpen className={styles.icon} />
+            연구자 노트
+            <ArrowUpRight className={styles.ext} aria-label='새 창' />
+          </a>
           {canManageAllUsers(me?.role) && (
             <NavLink to='/worknote/accounts' className={(a) => `${tabClass(a)} ${styles.end}`}>
               <UserCog className={styles.icon} />
