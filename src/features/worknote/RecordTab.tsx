@@ -32,7 +32,7 @@ function ProgressPicker({ id, value }: { id: number; value: number }) {
   const [err, setErr] = useState('');
   return (
     <label className={r.pgPick}>
-      <span>진행률 바꾸기</span>
+      <span>진행률</span>
       <select
         className={`${s.input} ${s.num}`}
         value={value}
@@ -187,7 +187,7 @@ export default function RecordTab() {
                     <ProgressBar p={p} today={today} w={120} />
                   </span>
                   <span className={`${s.note} ${s.num}`}>
-                    일정 경과 {p.schedule}%{p.progressUpdatedOn && ` · ${fmtMd(p.progressUpdatedOn)} 갱신`}
+                    {p.progressUpdatedOn ? `${fmtMd(p.progressUpdatedOn)} 갱신` : '아직 입력 안 함'}
                   </span>
                   {p.mine && p.status !== 'DONE' && <ProgressPicker id={p.id} value={p.progress} />}
                 </div>

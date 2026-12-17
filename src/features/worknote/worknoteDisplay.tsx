@@ -34,26 +34,18 @@ export function PriorityChip({ priority, always = false }: { priority: Priority;
 export function Progress({ p, today, big = false }: { p: WnProject; today: string; big?: boolean }) {
   const tone = toneOf(p, today);
   return (
-    <span
-      className={`${s.pct} ${s[`pct_${tone}`]} ${big ? s.pctBig : ''} ${s.num}`}
-      title={`진행률 ${p.progress}% · 일정 경과 ${p.schedule}%`}
-    >
+    <span className={`${s.pct} ${s[`pct_${tone}`]} ${big ? s.pctBig : ''} ${s.num}`} title={`진행률 ${p.progress}%`}>
       {p.progress}%
     </span>
   );
 }
 
-/** 진행 막대 + 일정 경과 세로선. 막대가 선보다 짧으면 일정보다 늦다 */
+/** 진행 막대 — 담당자가 입력한 진행률만 */
 export function ProgressBar({ p, today, w }: { p: WnProject; today: string; w?: number }) {
   const tone = toneOf(p, today);
   return (
-    <span
-      className={s.pbar}
-      style={w ? { width: w } : undefined}
-      title={`진행률 ${p.progress}% · 일정 경과 ${p.schedule}%`}
-    >
+    <span className={s.pbar} style={w ? { width: w } : undefined} title={`진행률 ${p.progress}%`}>
       <span className={`${s.pbarFill} ${s[`pbar_${tone}`]}`} style={{ width: `${p.progress}%` }} />
-      {p.status !== 'DONE' && <span className={s.pbarNow} style={{ left: `${p.schedule}%` }} />}
     </span>
   );
 }

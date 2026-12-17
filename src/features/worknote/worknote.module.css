@@ -170,15 +170,6 @@
 .pbar_done {
   background: #16a34a;
 }
-.pbarNow {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--text-primary);
-  border-radius: 1px;
-}
 
 /* 상태 버튼 — 진행 중 파랑 · 보류 주황 · 완료 초록 */
 .stBtns {
