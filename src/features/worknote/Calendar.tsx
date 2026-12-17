@@ -1,8 +1,4 @@
-import { useState } from 'react';
-import { SquareArrowOutUpRight } from 'lucide-react';
-import { useCheckTodo, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
-import type { WnProject, WnTodo } from '../../hooks/worknote-api/worknoteTypes';
-import { Weight } from './TodoItem';
+import type { WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import type { View } from './ViewMenu';
 import {
   addDays,
@@ -15,7 +11,8 @@ import {
   sundayOf,
   type HolidayMap,
 } from './worknoteDates';
-import { PriorityChip, StatusChip } from './worknoteDisplay';
+import { PriorityChip } from './worknoteDisplay';
+import { titleText } from './worknoteFormat';
 import c from './Calendar.module.css';
 import s from './worknote.module.css';
 
@@ -25,7 +22,6 @@ type Props = {
   from: string;
   weekends: boolean;
   projects: WnProject[];
-  todos: WnTodo[];
   today: string;
   hol: HolidayMap;
   onOpen: (projectId: number) => void;
@@ -54,95 +50,82 @@ function lanes(list: WnProject[], a: string, b: string) {
   return out;
 }
 
+/** 보이는 날 중 프로젝트 기간 안의 업무일이 이어지는 구간 [시작 칸, 끝 칸] — 주말·공휴일에서 끊는다 */
+function segments(p: WnProject, days: string[], hol: HolidayMap) {
+  const out: [number, number][] = [];
+  days.forEach((d, i) => {
+    if (d < p.startDate || d > p.endDate || isOff(d, hol)) return;
+    const last = out[out.length - 1];
+    if (last && last[1] === i - 1) last[1] = i;
+    else out.push([i, i]);
+  });
+  return out;
+}
+
 export default function Calendar(props: Props) {
-  const { view } = props;
-  if (view === 'day') return <DayView {...props} />;
-  if (view === 'month') return <MonthView {...props} />;
-  if (view === 'year') return <YearView {...props} />;
+  if (props.view === 'month') return <MonthView {...props} />;
+  if (props.view === 'year') return <YearView {...props} />;
   return <WeekView {...props} />;
 }
 
-function Bar({ p, days, onOpen }: { p: WnProject; days: string[]; onOpen: (id: number) => void }) {
-  const n = days.length;
-  const a = days[0];
-  const b = days[n - 1];
-  const si = Math.max(
-    0,
-    days.findIndex((d) => d >= p.startDate),
-  );
-  let ei = n - 1;
-  while (ei > 0 && days[ei] > p.endDate) ei--;
-  if (ei < si) return null; // 주말을 숨겨 보이는 날이 없다
-  const short = ei - si < 1;
-  return (
-    <button
-      type='button'
-      className={`${c.bar} ${c[`st_${p.status}`]} ${p.startDate < a ? c.cutL : ''} ${p.endDate > b ? c.cutR : ''}`}
-      style={{ left: `calc(${(si / n) * 100}% + 3px)`, width: `calc(${((ei - si + 1) / n) * 100}% - 6px)` }}
-      title={`${p.ownerName ?? '알 수 없음'} · ${p.title}`}
-      onClick={() => onOpen(p.id)}
-    >
-      <span className={c.fill} style={{ width: `${p.progress ?? 0}%` }} />
-      {p.priority !== 'MEDIUM' && <PriorityChip priority={p.priority} />}
-      <span className={c.bt}>{p.title}</span>
-      {!short && <span className={c.own}>{p.ownerName ?? '알 수 없음'}</span>}
-      <span className={`${c.bp} ${s.num}`}>{p.progress == null ? '–' : `${p.progress}%`}</span>
-    </button>
-  );
-}
-
-/** 칸 안의 할 일 — 내 진행 중 프로젝트만 체크할 수 있다 */
-function CalTodo({ t, p, today, row }: { t: WnTodo; p?: WnProject; today: string; row?: boolean }) {
-  const check = useCheckTodo();
-  const [opt, setOpt] = useState<boolean | null>(null);
-  const [err, setErr] = useState('');
-  const open = !!p && p.mine && p.status === 'IN_PROGRESS';
-  const done = opt ?? t.done;
-  return (
-    <div
-      className={`${c.todo} ${row ? c.todoRow : ''} ${done ? c.done : ''} ${t.missed ? c.miss : ''}`}
-      title={err || undefined}
-    >
-      <div className={c.tr}>
-        <input
-          type='checkbox'
-          className={s.chk}
-          checked={done}
-          disabled={!open || check.isPending}
-          aria-label={t.content}
-          onChange={(e) => {
-            const v = e.target.checked;
-            setOpt(v);
-            check
-              .mutateAsync({ id: t.id, done: v })
-              .then(() => setErr(''))
-              .catch((x) => setErr(worknoteErrorMessage(x)))
-              .finally(() => setOpt(null));
-          }}
-        />
-        <span className={c.tx}>{t.content}</span>
-        {row && <Weight n={t.weight} />}
-      </div>
-      {!row && (
-        <div className={c.meta}>
-          <span className={c.pj}>{p ? `${p.ownerName ?? '알 수 없음'} · ${p.title}` : ''}</span>
-          <Weight n={t.weight} />
-        </div>
-      )}
-      {t.missed && t.date < today && <span className={c.missTag}>놓침</span>}
-      {t.late && t.doneOn && <span className={c.late}>늦게 완료 {fmtMd(t.doneOn)}</span>}
-      {err && <span className={s.fErr}>{err}</span>}
-    </div>
-  );
-}
-
-function WeekView({ from, weekends, projects, todos, today, hol, onOpen, onGo }: Props) {
-  const days = range(from, addDays(from, 6)).filter((d) => weekends || !isWeekend(d));
+/** 프로젝트 줄들 — 한 줄 = 칸 나눔 격자. 이름이 길면 줄을 바꿔 다 보인다 */
+function Lanes({
+  list,
+  days,
+  hol,
+  onOpen,
+  max,
+  onMore,
+}: {
+  list: WnProject[][];
+  days: string[];
+  hol: HolidayMap;
+  onOpen: (id: number) => void;
+  max?: number;
+  onMore?: () => void;
+}) {
   const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
-  const byId = new Map(projects.map((p) => [p.id, p]));
+  const shown = max ? list.slice(0, max) : list;
+  const more = list.length - shown.length;
+  return (
+    <>
+      {shown.map((l, i) => (
+        <div key={i} className={c.lane} style={cols}>
+          {l.flatMap((p) =>
+            segments(p, days, hol).map(([a, b]) => (
+              <button
+                key={`${p.id}-${a}`}
+                type='button'
+                className={`${c.bar} ${c[`st_${p.status}`]} ${p.startDate < days[a] ? c.cutL : ''} ${p.endDate > days[b] ? c.cutR : ''}`}
+                style={{ gridColumn: `${a + 1} / ${b + 2}` }}
+                title={`${titleText(p.ownerName, p.title)} · ${fmtMd(p.startDate)} – ${fmtMd(p.endDate)}`}
+                onClick={() => onOpen(p.id)}
+              >
+                <span className={c.fill} style={{ width: `${p.progress ?? 0}%` }} />
+                <PriorityChip priority={p.priority} />
+                <span className={c.bt}>{titleText(p.ownerName, p.title)}</span>
+                <span className={`${c.bp} ${s.num}`}>{p.progress == null ? '–' : `${p.progress}%`}</span>
+              </button>
+            )),
+          )}
+        </div>
+      ))}
+      {more > 0 && (
+        <button type='button' className={c.more} onClick={onMore}>
+          +{more}줄 더
+        </button>
+      )}
+    </>
+  );
+}
+
+/** 일·주 보기 — 날짜 머리 + 프로젝트 막대. 일 보기는 한 칸짜리 주 보기 */
+function WeekView({ view, from, weekends, projects, today, hol, onOpen, onGo }: Props) {
+  const days = view === 'day' ? [from] : range(from, addDays(from, 6)).filter((d) => weekends || !isWeekend(d));
+  const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
   const L = lanes(projects, days[0], days[days.length - 1]);
   return (
-    <div className={c.wk}>
+    <div>
       <div className={c.hd} style={cols}>
         {days.map((d) => (
           <button
@@ -150,7 +133,8 @@ function WeekView({ from, weekends, projects, todos, today, hol, onOpen, onGo }:
             type='button'
             className={`${d === today ? c.today : ''} ${isOff(d, hol) ? c.off : ''}`}
             onClick={() => onGo('day', d)}
-            title={`${fmtMd(d)} 하루 보기`}
+            disabled={view === 'day'}
+            title={view === 'day' ? undefined : `${fmtMd(d)} 하루 보기`}
           >
             <span>{dow(d)}</span>
             <b className={s.num}>{+d.slice(8)}</b>
@@ -158,77 +142,22 @@ function WeekView({ from, weekends, projects, todos, today, hol, onOpen, onGo }:
           </button>
         ))}
       </div>
-      <div className={c.allday}>
+      <div className={c.body}>
         <div className={c.cols} style={cols}>
           {days.map((d) => (
-            <i key={d} className={isOff(d, hol) ? c.off : ''} />
+            <i key={d} className={`${isOff(d, hol) ? c.off : ''} ${d === today ? c.today : ''}`} />
           ))}
         </div>
-        {L.map((l, i) => (
-          <div key={i} className={c.lane}>
-            {l.map((p) => (
-              <Bar key={p.id} p={p} days={days} onOpen={onOpen} />
-            ))}
-          </div>
-        ))}
-        {L.length === 0 && <div className={c.empty}>이 주에 걸친 프로젝트가 없습니다</div>}
+        <Lanes list={L} days={days} hol={hol} onOpen={onOpen} />
+        {L.length === 0 && <p className={c.empty}>{view === 'day' ? '이날' : '이 주에'} 걸친 프로젝트가 없습니다</p>}
       </div>
-      <div className={c.days} style={cols}>
-        {days.map((d) => {
-          const ts = todos.filter((t) => t.date === d);
-          return (
-            <div key={d} className={`${isOff(d, hol) ? c.off : ''} ${d === today ? c.today : ''}`}>
-              {isOff(d, hol) && ts.length === 0 && <span className={c.offtag}>{hol.get(d) ?? '주말'}</span>}
-              {ts.map((t) => (
-                <CalTodo key={t.id} t={t} p={byId.get(t.projectId)} today={today} />
-              ))}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function DayView({ from: d, projects, todos, today, hol, onOpen }: Props) {
-  const ts = todos.filter((t) => t.date === d);
-  const groups = projects
-    .filter((p) => (p.startDate <= d && p.endDate >= d) || ts.some((t) => t.projectId === p.id))
-    .sort((x, y) => PRO[x.priority] - PRO[y.priority]);
-  return (
-    <div className={c.dayv}>
-      {isOff(d, hol) && <p className={s.note}>{hol.get(d) ?? '주말'}</p>}
-      {groups.length === 0 && <p className={s.note}>이날 걸친 프로젝트가 없습니다</p>}
-      {groups.map((p) => {
-        const list = ts.filter((t) => t.projectId === p.id);
-        return (
-          <section key={p.id} className={c.pgrp}>
-            <header className={c.gh}>
-              <PriorityChip priority={p.priority} />
-              <b>{p.title}</b>
-              <span className={s.note}>{p.ownerName ?? '알 수 없음'}</span>
-              <StatusChip status={p.status} />
-              <span className={`${s.num} ${c.gp}`}>{p.progress == null ? '–' : `${p.progress}%`}</span>
-              <button type='button' className={s.iconBtn} title='프로젝트 열기' onClick={() => onOpen(p.id)}>
-                <SquareArrowOutUpRight className={s.iconSm} />
-              </button>
-            </header>
-            <div className={c.gl}>
-              {list.length === 0 && <span className={s.note}>이날 적은 할 일 없음</span>}
-              {list.map((t) => (
-                <CalTodo key={t.id} t={t} p={p} today={today} row />
-              ))}
-            </div>
-          </section>
-        );
-      })}
     </div>
   );
 }
 
 const MAX_LANES = 3;
 
-function MonthView({ from, weekends, projects, todos, today, hol, onOpen, onGo }: Props) {
+function MonthView({ from, weekends, projects, today, hol, onOpen, onGo }: Props) {
   const m = from.slice(0, 7);
   const last = lastOfMonth(from);
   const weeks: string[] = [];
@@ -236,7 +165,7 @@ function MonthView({ from, weekends, projects, todos, today, hol, onOpen, onGo }
   const wd = WD.filter((_, i) => weekends || (i !== 0 && i !== 6));
   const cols = { gridTemplateColumns: `repeat(${wd.length}, minmax(0, 1fr))` };
   return (
-    <div className={c.mon}>
+    <div>
       <div className={c.mhd} style={cols}>
         {wd.map((w) => (
           <div key={w}>{w}</div>
@@ -244,50 +173,35 @@ function MonthView({ from, weekends, projects, todos, today, hol, onOpen, onGo }
       </div>
       {weeks.map((w) => {
         const days = range(w, addDays(w, 6)).filter((d) => weekends || !isWeekend(d));
-        const L = lanes(projects, days[0], days[days.length - 1]);
-        const more = L.length - MAX_LANES;
         return (
-          <div key={w} className={c.mrow} style={cols}>
-            {days.map((d) => {
-              const ts = todos.filter((t) => t.date === d);
-              const dn = ts.filter((t) => t.done).length;
-              const ms = ts.some((t) => t.missed);
-              return (
+          <div key={w} className={c.mrow}>
+            <div className={c.cols} style={cols}>
+              {days.map((d) => (
                 <button
                   key={d}
                   type='button'
-                  className={`${c.mcell} ${d.slice(0, 7) !== m ? c.out : ''} ${isOff(d, hol) ? c.off : ''} ${d === today ? c.today : ''}`}
+                  className={`${isOff(d, hol) ? c.off : ''}`}
                   onClick={() => onGo('day', d)}
-                >
-                  <span className={c.dn}>
-                    <b className={s.num}>{+d.slice(8)}</b>
-                    <small>{hol.get(d) ?? ''}</small>
-                  </span>
-                  {ts.length > 0 && (
-                    <span
-                      className={`${c.mn} ${s.num} ${ms ? c.mnMiss : ''}`}
-                      title={ms ? '놓친 할 일 있음' : '완료 / 할 일'}
-                    >
-                      {dn}/{ts.length}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-            <div className={c.mbars}>
-              {L.slice(0, MAX_LANES).map((l, i) => (
-                <div key={i} className={c.lane}>
-                  {l.map((p) => (
-                    <Bar key={p.id} p={p} days={days} onOpen={onOpen} />
-                  ))}
-                </div>
+                  aria-label={`${fmtMd(d)} 하루 보기`}
+                />
               ))}
-              {more > 0 && (
-                <button type='button' className={c.more} onClick={() => onGo('week', w)}>
-                  +{more}줄 더
-                </button>
-              )}
             </div>
+            <div className={c.dnRow} style={cols}>
+              {days.map((d) => (
+                <span key={d} className={`${c.dn} ${d.slice(0, 7) !== m ? c.out : ''} ${d === today ? c.today : ''}`}>
+                  <b className={s.num}>{+d.slice(8)}</b>
+                  <small>{hol.get(d) ?? ''}</small>
+                </span>
+              ))}
+            </div>
+            <Lanes
+              list={lanes(projects, days[0], days[days.length - 1])}
+              days={days}
+              hol={hol}
+              onOpen={onOpen}
+              max={MAX_LANES}
+              onMore={() => onGo('week', w)}
+            />
           </div>
         );
       })}
@@ -295,8 +209,9 @@ function MonthView({ from, weekends, projects, todos, today, hol, onOpen, onGo }
   );
 }
 
-function YearView({ from, todos, today, hol, onGo }: Props) {
-  const has = new Set(todos.map((t) => t.date));
+function YearView({ from, projects, today, hol, onGo }: Props) {
+  // 프로젝트가 걸친 업무일에 점
+  const has = (d: string) => !isOff(d, hol) && projects.some((p) => p.startDate <= d && p.endDate >= d);
   return (
     <div className={c.yr}>
       {Array.from({ length: 12 }, (_, i) => {
@@ -319,7 +234,7 @@ function YearView({ from, todos, today, hol, onGo }: Props) {
                   <button
                     key={d}
                     type='button'
-                    className={`${c.d} ${inM ? '' : c.out} ${isWeekend(d) ? c.we : ''} ${inM && hol.has(d) ? c.hol : ''} ${d === today ? c.dToday : ''} ${inM && has.has(d) ? c.has : ''}`}
+                    className={`${c.d} ${inM ? '' : c.out} ${isWeekend(d) ? c.we : ''} ${inM && hol.has(d) ? c.hol : ''} ${d === today ? c.dToday : ''} ${inM && has(d) ? c.has : ''}`}
                     title={hol.get(d)}
                     onClick={() => onGo('day', d)}
                   >

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useRangeTodos, useTimeline, useUrgent, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
-import type { ProjectStatus, WnUrgentRow } from '../../hooks/worknote-api/worknoteTypes';
+import { Check, ChevronLeft, ChevronRight, NotebookPen } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useRangeTodos, useTimeline, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
+import type { ProjectStatus, WnProject, WnTodo } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
 import Calendar from './Calendar';
-import TodoItem from './TodoItem';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
 import ViewMenu, { type View } from './ViewMenu';
@@ -12,6 +12,7 @@ import {
   addDays,
   addMonths,
   firstOfMonth,
+  dayLabel,
   firstOfYear,
   lastOfMonth,
   longDate,
@@ -19,7 +20,7 @@ import {
   sundayOf,
   todayKst,
 } from './worknoteDates';
-import { PriorityChip } from './worknoteDisplay';
+import { Progress, ProjectTitle, Range } from './worknoteDisplay';
 import { STATUS_LABEL } from './worknoteFormat';
 import p from './ProjectsTab.module.css';
 import s from './worknote.module.css';
@@ -42,7 +43,7 @@ const step = (v: View, d: string, n: number) =>
         ? addMonths(d, n)
         : addMonths(d, 12 * n);
 
-/** 프로젝트 탭 — 캘린더(보기: 일·주·월·년) + 아래에 내 급한 업무. 프로젝트는 보기 전용. */
+/** 프로젝트 탭 — 캘린더(보기: 일·주·월·년, 프로젝트 막대만) + 아래에 그날 적힌 업무. 보기 전용. */
 export default function ProjectsTab() {
   const today = todayKst();
   const [view, setView] = useState<View>('week');
@@ -52,6 +53,7 @@ export default function ProjectsTab() {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<number | null>(null);
   const dq = useDebounced(q);
+  const navigate = useNavigate();
 
   const from = startOf(view, anchor);
   // 월 보기는 앞뒤 달 날짜가 섞인 주까지 받는다
@@ -64,13 +66,22 @@ export default function ProjectsTab() {
           ? [sundayOf(from), addDays(sundayOf(lastOfMonth(from)), 6)]
           : [from, lastOfMonth(addMonths(from, 11))];
   const hol = useHolidayMap(qFrom, qTo);
-  const filter = { from: qFrom, to: qTo, status: STATUS_TABS[statusIdx].value, q: dq };
-  const timeline = useTimeline(filter);
-  const todos = useRangeTodos(filter);
-  const urgent = useUrgent();
+  const timeline = useTimeline({ from: qFrom, to: qTo, status: STATUS_TABS[statusIdx].value, q: dq });
   const list = timeline.data ?? [];
   const atToday = from === startOf(view, today);
-  const err = timeline.error ?? todos.error;
+
+  // 아래: 그날 적힌 할 일(모든 사람) — 프로젝트별로 묶는다
+  const [fday, setFday] = useState(today);
+  const feedProjects = useTimeline({ from: fday, to: fday, q: dq });
+  const feedTodos = useRangeTodos({ from: fday, to: fday, q: dq });
+  const fp = new Map((feedProjects.data ?? []).map((x) => [x.id, x]));
+  const groups = [...new Set((feedTodos.data ?? []).map((t) => t.projectId))]
+    .map((id) => ({ project: fp.get(id), todos: (feedTodos.data ?? []).filter((t) => t.projectId === id) }))
+    .filter((g): g is { project: WnProject; todos: WnTodo[] } => !!g.project)
+    .sort((x, y) => Number(y.project.mine) - Number(x.project.mine));
+  const todoCount = groups.reduce((n, g) => n + g.todos.length, 0);
+  const mineCount = groups.filter((g) => g.project.mine).reduce((n, g) => n + g.todos.length, 0);
+  const feedErr = feedProjects.error ?? feedTodos.error;
 
   const label =
     view === 'day'
@@ -104,7 +115,7 @@ export default function ProjectsTab() {
         />
       </div>
 
-      {err && <p className={s.errorBox}>{worknoteErrorMessage(err)}</p>}
+      {timeline.error && <p className={s.errorBox}>{worknoteErrorMessage(timeline.error)}</p>}
       <section className={p.cal}>
         <div className={p.tool}>
           <button type='button' className={s.btn} onClick={() => setAnchor(today)} disabled={atToday}>
@@ -135,7 +146,6 @@ export default function ProjectsTab() {
           from={from}
           weekends={weekends}
           projects={list}
-          todos={todos.data ?? []}
           today={today}
           hol={hol}
           onOpen={(id) => setSel(sel === id ? null : id)}
@@ -159,21 +169,56 @@ export default function ProjectsTab() {
       </div>
 
       <div className={s.head} style={{ marginBottom: 12 }}>
-        <h2 className={p.feedT}>급한 업무</h2>
-        <span className={s.note}>{longDate(today)}</span>
+        <h2 className={p.feedT}>{fday === today ? '오늘' : dayLabel(fday)} 적힌 업무</h2>
+        <div className={s.datenav}>
+          <button type='button' className={s.iconBtn} onClick={() => setFday(addDays(fday, -1))} title='전날'>
+            <ChevronLeft className={s.icon} />
+          </button>
+          <span className={s.num}>{dayLabel(fday)}</span>
+          <button
+            type='button'
+            className={s.iconBtn}
+            onClick={() => setFday(addDays(fday, 1))}
+            title='다음 날'
+            disabled={fday >= today}
+          >
+            <ChevronRight className={s.icon} />
+          </button>
+        </div>
+        <span className={s.note}>
+          <span className={s.num}>{todoCount}</span>건 · 프로젝트 <span className={s.num}>{groups.length}</span>개 · 내
+          업무 <b className={`${s.num} ${p.strong}`}>{mineCount}</b>건
+        </span>
       </div>
-      {urgent.error && <p className={s.errorBox}>{worknoteErrorMessage(urgent.error)}</p>}
+      {feedErr && <p className={s.errorBox}>{worknoteErrorMessage(feedErr)}</p>}
       <div className={p.feed}>
-        <UrgentGroup title='긴급' tone='urgent' rows={urgent.data?.urgent} today={today} hol={hol} onOpen={setSel} />
-        <UrgentGroup
-          title='놓친 할 일'
-          tone='missed'
-          rows={urgent.data?.missed}
-          today={today}
-          hol={hol}
-          onOpen={setSel}
-        />
-        <UrgentGroup title='오늘 할 일' rows={urgent.data?.todayList} today={today} hol={hol} onOpen={setSel} />
+        {groups.map(({ project, todos }) => (
+          <div key={project.id} className={p.fcard}>
+            <h3 className={p.fcardH} onClick={() => setSel(project.id)}>
+              <ProjectTitle p={project} />
+            </h3>
+            <div className={p.meta}>
+              <Range p={project} /> · <Progress p={project} today={today} />
+            </div>
+            {todos.map((t) => (
+              <div key={t.id} className={`${s.li} ${p.fli} ${t.done ? p.fliDone : ''}`}>
+                {t.done && <Check className={s.iconSm} aria-label='완료' />}
+                <span className={s.etx}>{t.content}</span>
+              </div>
+            ))}
+            {project.mine && (
+              <button
+                type='button'
+                className={`${s.btn} ${s.ghost} ${p.more}`}
+                onClick={() => navigate(`/worknote/record?project=${project.id}`)}
+              >
+                <NotebookPen className={s.icon} />
+                기록 탭에서 열기
+              </button>
+            )}
+          </div>
+        ))}
+        {!feedTodos.isLoading && groups.length === 0 && <p className={s.note}>이 날 적힌 업무가 없습니다</p>}
       </div>
 
       {sel != null && (
@@ -182,47 +227,5 @@ export default function ProjectsTab() {
         </aside>
       )}
     </>
-  );
-}
-
-function UrgentGroup({
-  title,
-  tone,
-  rows,
-  today,
-  hol,
-  onOpen,
-}: {
-  title: string;
-  tone?: 'urgent' | 'missed';
-  rows?: WnUrgentRow[];
-  today: string;
-  hol: Map<string, string>;
-  onOpen: (id: number) => void;
-}) {
-  return (
-    <section className={`${p.fcard} ${tone ? p[`fc_${tone}`] : ''}`}>
-      <h3 className={p.ugH}>
-        {title}
-        <span className={`${s.num} ${s.note}`}>{rows?.length ?? 0}</span>
-      </h3>
-      {rows?.length === 0 && <p className={s.note}>없음</p>}
-      {rows?.map(({ todo, project }) => (
-        <TodoItem
-          key={todo.id}
-          todo={todo}
-          project={project}
-          today={today}
-          hol={hol}
-          showDate={tone !== 'missed' && todo.date !== today}
-          label={
-            <button type='button' className={p.ugProj} onClick={() => onOpen(project.id)}>
-              <PriorityChip priority={project.priority} />
-              <span className={s.ptitle}>{project.title}</span>
-            </button>
-          }
-        />
-      ))}
-    </section>
   );
 }
