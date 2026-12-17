@@ -105,6 +105,10 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
   const [saving, setSaving] = useState(false);
   const [apiErrorMessage, setApiErrorMessage] = useState<string | null>(null);
 
+  // 회사 계정(직원·관리자·개발자) 비밀번호는 만든 뒤에는 본인만 바꾼다 — 서버도 403(USER4013). 입점사 계정만 여기서 바꾼다.
+  const savedRole = (userDetail ?? user)?.role;
+  const passwordLocked = mode === 'edit' && !!savedRole && savedRole !== 'ROLE_USER';
+
   const baseRoleOptions = canManageAllUsers(me?.role) ? ROLE_OPTIONS : EMPLOYEE_ROLE_OPTIONS;
   // 목록에 없는 역할의 계정(예: 개발자)을 고칠 때도 현재 역할이 그대로 보이게 넣어 둔다.
   const roleOptions = baseRoleOptions.some((o) => o.value === form.role)
@@ -187,7 +191,7 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
             email: form.email.trim(),
             phoneNumber: form.phoneNumber.trim(),
             role: form.role,
-            ...(form.password.trim() ? { password: form.password.trim() } : {}),
+            ...(form.password.trim() && !passwordLocked ? { password: form.password.trim() } : {}),
           },
         });
       }
@@ -218,6 +222,7 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
                 disabled={mode === 'edit'}
                 onChange={(e) => { clearError('username'); setForm({ ...form, username: e.target.value }); }}
               />
+              {!passwordLocked && (
               <InputField
                 label={mode === 'edit' ? '새 비밀번호 (변경 시만 입력)' : '비밀번호'}
                 required={mode === 'create'}
@@ -227,6 +232,7 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
                 value={form.password}
                 onChange={(e) => { clearError('password'); setForm({ ...form, password: e.target.value }); }}
               />
+              )}
               <InputField
                 label="이름"
                 required
