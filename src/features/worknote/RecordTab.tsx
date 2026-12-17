@@ -17,7 +17,7 @@ import s from './worknote.module.css';
 
 type FormState = { mode: 'new' } | { mode: 'edit'; id: number } | null;
 
-/** 기록 탭 — 내 프로젝트만. 프로젝트 만들기·고치기, 업무 적기·고치기는 이 탭에서만 한다. */
+/** 기록 탭 — 내 프로젝트만. 프로젝트 만들기·수정, 업무 적기·수정은 이 탭에서만 한다. */
 export default function RecordTab() {
   const today = todayKst();
   const { data: me } = useGetMe();
@@ -87,17 +87,6 @@ export default function RecordTab() {
           {x.entryCountOnDate ? `${dayLabel(rday).split(' ')[0]} ${x.entryCountOnDate}건` : '—'}
         </span>
       </div>
-      <button
-        type='button'
-        className={r.pe}
-        title='프로젝트 고치기'
-        onClick={(e) => {
-          e.stopPropagation();
-          setForm({ mode: 'edit', id: x.id });
-        }}
-      >
-        <Pencil className={s.iconSm} />
-      </button>
     </div>
   );
 
@@ -109,6 +98,17 @@ export default function RecordTab() {
         <div className={r.listH}>
           <div className={r.r1}>
             <h1>기록</h1>
+            <button
+              type='button'
+              className={r.today}
+              disabled={rday === today}
+              onClick={() => {
+                setRday(today);
+                setWday(today);
+              }}
+            >
+              오늘
+            </button>
             <div className={s.datenav}>
               <button type='button' className={s.iconBtn} onClick={() => moveDay(-1)} title='전날'>
                 <ChevronLeft className={s.icon} />
@@ -119,18 +119,6 @@ export default function RecordTab() {
               </button>
             </div>
           </div>
-          {rday !== today && (
-            <button
-              type='button'
-              className={s.btn}
-              onClick={() => {
-                setRday(today);
-                setWday(today);
-              }}
-            >
-              오늘로
-            </button>
-          )}
           <div className={r.r2}>
             <input
               className={s.input}
@@ -156,10 +144,7 @@ export default function RecordTab() {
           {!mine.isLoading && on.length === 0 && (
             <p className={`${s.note} ${r.pad}`}>이 날 진행 중인 내 프로젝트가 없습니다</p>
           )}
-          <div className={r.grp}>
-            그 밖의 내 프로젝트 · <span className={s.num}>{rest.length}</span>{' '}
-            <span className={r.faint}>— 보류 · 완료 · 기간 밖</span>
-          </div>
+          {rest.length > 0 && <div className={r.sep} />}
           {rest.map(item)}
         </div>
       </section>
@@ -175,7 +160,7 @@ export default function RecordTab() {
                 <span className={s.spacer} />
                 <button type='button' className={s.btn} onClick={() => setForm({ mode: 'edit', id: p.id })}>
                   <Pencil className={s.icon} />
-                  프로젝트 고치기
+                  프로젝트 수정
                 </button>
               </div>
               <h2 className={r.h2}>

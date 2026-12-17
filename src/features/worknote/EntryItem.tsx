@@ -5,7 +5,7 @@ import type { WnEntry } from '../../hooks/worknote-api/worknoteTypes';
 import r from './RecordTab.module.css';
 import s from './worknote.module.css';
 
-/** 기록 탭의 업무 한 줄 — 고치기 버튼은 늘 보이고, 누르면 그 자리에서 고친다. */
+/** 기록 탭의 업무 한 줄 — 수정 버튼은 늘 보이고, 누르면 그 자리에서 고친다. */
 export default function EntryItem({ entry }: { entry: WnEntry }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(entry.content);
@@ -39,14 +39,14 @@ export default function EntryItem({ entry }: { entry: WnEntry }) {
         <button
           type='button'
           className={s.act}
-          title='이 업무 고치기'
+          title='이 업무 수정'
           onClick={() => {
             setText(entry.content);
             setEditing(true);
           }}
         >
           <Pencil className={s.iconSm} />
-          <span>고치기</span>
+          <span>수정</span>
         </button>
       </div>
     );

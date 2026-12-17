@@ -88,7 +88,7 @@ export default function AccountsTab() {
               <td style={{ textAlign: 'right' }}>
                 <button type='button' className={s.act} onClick={() => setForm({ user: u })}>
                   <Pencil className={s.iconSm} />
-                  <span>고치기</span>
+                  <span>수정</span>
                 </button>
               </td>
             </tr>
