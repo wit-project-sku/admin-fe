@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Lock, Pencil, Plus } from 'lucide-react';
+import { Clock, Lock, Pencil, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMe } from '../../hooks/auth-api/useGetMe';
 import {
@@ -16,13 +16,14 @@ import EntryWriter from './EntryWriter';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
 import { dayLabel, fmtMd, todayKst } from './worknoteDates';
-import { Progress, ProgressBar, ProjectTitle, Range } from './worknoteDisplay';
+import { Progress, ProgressBar, ProjectTitle, Range, scheduleText } from './worknoteDisplay';
 import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import r from './RecordTab.module.css';
 import s from './worknote.module.css';
 
 type FormState = { mode: 'new' } | { mode: 'edit'; id: number } | null;
 const ORDER: ProjectStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'DONE'];
+const approved = (x: WnProject) => x.approval === 'APPROVED';
 const PRO = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 const STEPS = Array.from({ length: 11 }, (_, i) => i * 10);
 
@@ -70,10 +71,12 @@ export default function RecordTab() {
 
   const mine = useMyProjects(dq);
   const all = useMemo(() => mine.data ?? [], [mine.data]);
+  // 승인 전(대기·거절)은 맨 위에 따로 모은다
+  const waiting = all.filter((x) => !approved(x));
   const groups = ORDER.map((st) => ({
     st,
     list: all
-      .filter((x) => x.status === st)
+      .filter((x) => approved(x) && x.status === st)
       .sort((a, b) => PRO[a.priority] - PRO[b.priority] || (a.endDate < b.endDate ? -1 : 1)),
   }));
 
@@ -143,6 +146,15 @@ export default function RecordTab() {
               {worknoteErrorMessage(mine.error)}
             </p>
           )}
+          {waiting.length > 0 && (
+            <div>
+              <div className={r.grp}>
+                <Clock className={s.iconSm} />
+                승인 전 · <span className={s.num}>{waiting.length}</span>
+              </div>
+              {waiting.map(item)}
+            </div>
+          )}
           {groups.map(({ st, list }) =>
             list.length === 0 && st !== 'IN_PROGRESS' ? null : (
               <div key={st}>
@@ -165,7 +177,7 @@ export default function RecordTab() {
           {p && (
             <>
               <div className={r.dTop}>
-                <StatusButtons key={p.id} p={p} />
+                {approved(p) && <StatusButtons key={p.id} p={p} />}
                 <span className={s.spacer} />
                 <button
                   type='button'
@@ -189,11 +201,19 @@ export default function RecordTab() {
                   <span className={`${s.note} ${s.num}`}>
                     {p.progressUpdatedOn ? `${fmtMd(p.progressUpdatedOn)} 갱신` : '아직 입력 안 함'}
                   </span>
-                  {p.mine && p.status !== 'DONE' && <ProgressPicker id={p.id} value={p.progress} />}
+                  {p.mine && approved(p) && p.status !== 'DONE' && <ProgressPicker id={p.id} value={p.progress} />}
                 </div>
                 <div className={r.stat}>
-                  <span className={r.statL}>남은 업무일</span>
-                  <b className={s.num}>{p.status === 'DONE' ? '–' : `${p.remainingBusinessDays}일`}</b>
+                  <span className={r.statL}>
+                    {p.status === 'DONE' ? '완료' : p.delayDays > 0 ? '지연' : '남은 업무일'}
+                  </span>
+                  <b className={`${s.num} ${p.delayDays > 0 || (p.doneDiffDays ?? 0) < 0 ? r.bad : ''}`}>
+                    {p.status === 'DONE'
+                      ? (scheduleText(p)?.text ?? '–')
+                      : p.delayDays > 0
+                        ? `+${p.delayDays}일`
+                        : `${p.remainingBusinessDays}일`}
+                  </b>
                   <span className={`${s.note} ${s.num}`}>
                     <Range p={p} /> · 업무일 {p.businessDays}일
                   </span>
@@ -206,7 +226,21 @@ export default function RecordTab() {
                   </span>
                 </div>
               </div>
-              {p.status === 'IN_PROGRESS' ? (
+              {p.approval === 'PENDING' ? (
+                <div className={r.locked}>
+                  <Clock className={s.icon} />
+                  관리자 승인을 기다리는 중입니다 · 승인되면 기록을 적을 수 있습니다
+                </div>
+              ) : p.approval === 'REJECTED' ? (
+                <div className={`${r.locked} ${r.rejected}`}>
+                  <span>
+                    <b>거절됨</b> · {p.rejectReason}
+                  </span>
+                  <button type='button' className={s.btn} onClick={() => setForm({ mode: 'edit', id: p.id })}>
+                    고쳐서 다시 요청
+                  </button>
+                </div>
+              ) : p.status === 'IN_PROGRESS' ? (
                 <EntryWriter p={p} today={today} hol={hol} day={wday} onDayChange={setWday} />
               ) : (
                 <div className={r.locked}>

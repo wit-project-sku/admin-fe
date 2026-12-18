@@ -475,7 +475,7 @@
 /* 오른쪽 패널 */
 .drawer {
   position: fixed;
-  top: calc(var(--header-h) + 44px);
+  top: calc(var(--header-h) + var(--banner-h, 0px) + 44px);
   right: 0;
   bottom: 0;
   width: 600px;
@@ -789,4 +789,96 @@
 .chipSt_DONE {
   background: #f0fdf4;
   color: #15803d;
+}
+
+/* ── 승인·기간 잠금·지연(2026-12 5기능) ── */
+.fDates {
+  flex-wrap: wrap;
+}
+.lockNote {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.rejectBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 24px 16px;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  background: var(--red-bg);
+  color: var(--red-text);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.rejectBox b {
+  font-weight: 600;
+}
+.rejectBox .note {
+  flex-basis: 100%;
+}
+.chipAp_PENDING {
+  background: #fffbeb;
+  color: #92400e;
+}
+.chipAp_REJECTED {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+/* +N일 지연 · N일 일찍 · N일 늦게 */
+.dTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dTagDelay,
+.dTagLate {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+.dTagEarly {
+  background: #f0fdf4;
+  color: #15803d;
+}
+.dTagOn {
+  background: #f3f4f6;
+  color: var(--text-secondary);
+}
+
+/* 기간 변경 이력 */
+.history {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-muted);
+  font-size: 13px;
+}
+.historyH {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.historyRow {
+  display: grid;
+  grid-template-columns: 48px 64px 1fr;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+.historyRow b {
+  color: var(--text-primary);
+  font-weight: 600;
 }

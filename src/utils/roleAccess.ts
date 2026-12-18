@@ -1,5 +1,6 @@
 import {
   ROLE_ADMIN,
+  ROLE_SUPER_ADMIN,
   ROLE_DEVELOPER,
   ROLE_EMPLOYEE,
   ROLE_USER,
@@ -18,6 +19,7 @@ export const USER_ALLOWED_PATHS = [
 
 /** Fallback landing page for each role once they are authenticated. */
 export const ROLE_DEFAULT_LANDING: Record<UserRole, string> = {
+  [ROLE_SUPER_ADMIN]: '/admin/dashboard',
   [ROLE_ADMIN]: '/admin/dashboard',
   [ROLE_USER]: '/admin/dashboard',
   [ROLE_EMPLOYEE]: '/admin/dashboard',
@@ -33,6 +35,7 @@ export const isPathAllowedForRole = (role: UserRole | null | undefined, pathname
 };
 
 export const getRoleLabel = (role: UserRole | null | undefined): string => {
+  if (role === ROLE_SUPER_ADMIN) return '최고관리자';
   if (role === ROLE_ADMIN) return '관리자';
   if (role === ROLE_EMPLOYEE) return '팀원';
   if (role === ROLE_DEVELOPER) return '개발자';

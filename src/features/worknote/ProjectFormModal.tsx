@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Lock, Trash2 } from 'lucide-react';
+import { isWorknoteManager, useGetMe } from '../../hooks/auth-api/useGetMe';
 import {
   useCreateProject,
   useDeleteProject,
@@ -24,7 +25,11 @@ type Props = {
   onSaved?: (id: number | null) => void;
 };
 
-/** 프로젝트 만들기·고치기 — 만든 사람이 담당이고, 담당 이름이 제목 앞머리에 들어간다. */
+/**
+ * 프로젝트 만들기·고치기 — 만든 사람이 담당이고, 담당 이름이 제목 앞머리에 들어간다.
+ * 팀원이 만들면 승인 대기(관리자가 만들면 바로 승인). 승인 뒤 기간은 최고관리자만 바꾼다 —
+ * 최고관리자가 남의 프로젝트를 열면 기간만 고칠 수 있다.
+ */
 export default function ProjectFormModal({
   project: projectProp,
   entryCount = 0,
@@ -35,6 +40,12 @@ export default function ProjectFormModal({
 }: Props) {
   // 연 순간의 프로젝트로 고정 — 지운 뒤 목록을 다시 받는 사이 '새 프로젝트' 창으로 바뀌어 보이지 않게
   const [project] = useState(projectProp);
+  const { data: me } = useGetMe();
+  const manager = isWorknoteManager(me?.role);
+  const lockPeriod = !!project && !project.canEditPeriod;
+  // 최고관리자가 남의 프로젝트를 열었다 — 기간만
+  const periodOnly = !!project && !project.mine;
+  const rejected = project?.approval === 'REJECTED';
   const [title, setTitle] = useState(project?.title ?? '');
   const [start, setStart] = useState(project?.startDate ?? today);
   const [end, setEnd] = useState(project?.endDate ?? addDays(today, 4));
@@ -80,7 +91,13 @@ export default function ProjectFormModal({
   };
 
   return (
-    <WnModal title={project ? '프로젝트 수정' : '새 프로젝트'} onClose={onClose}>
+    <WnModal title={periodOnly ? '기간 수정' : project ? '프로젝트 수정' : '새 프로젝트'} onClose={onClose}>
+      {rejected && (
+        <p className={s.rejectBox}>
+          <b>거절됨</b> {project.rejectReason}
+          <span className={s.note}>고쳐서 저장하면 다시 승인을 요청합니다</span>
+        </p>
+      )}
       <div className={s.fGrid}>
         <span className={s.fL}>담당</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -95,7 +112,8 @@ export default function ProjectFormModal({
           className={s.input}
           value={title}
           maxLength={200}
-          autoFocus
+          autoFocus={!periodOnly}
+          disabled={periodOnly}
           placeholder='예: 롯데 키오스크 UIUX 개선'
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -105,6 +123,7 @@ export default function ProjectFormModal({
             type='date'
             className={`${s.input} ${s.num}`}
             value={start}
+            disabled={lockPeriod}
             onChange={(e) => setStart(e.target.value)}
           />
           <span>–</span>
@@ -113,15 +132,31 @@ export default function ProjectFormModal({
             className={`${s.input} ${s.num}`}
             value={end}
             min={start}
+            disabled={lockPeriod}
             onChange={(e) => setEnd(e.target.value)}
           />
           <span className={`${s.note} ${s.num}`}>{start && end && end >= start ? `업무일 ${bdays}일` : ''}</span>
+          {lockPeriod && (
+            <span className={s.lockNote}>
+              <Lock className={s.iconSm} />
+              승인된 프로젝트의 기간은 최고관리자만 바꿀 수 있습니다
+            </span>
+          )}
+          {project?.approval === 'APPROVED' && !lockPeriod && (
+            <span className={s.lockNote}>기간을 바꾸면 변경 이력이 남습니다</span>
+          )}
         </div>
         <span className={s.fL}>우선순위</span>
         <div>
           <div className={`${s.seg} ${s.segDark}`}>
             {PRIORITIES.map((pr) => (
-              <button key={pr} type='button' className={pr === priority ? s.on : ''} onClick={() => setPriority(pr)}>
+              <button
+                key={pr}
+                type='button'
+                className={pr === priority ? s.on : ''}
+                disabled={periodOnly}
+                onClick={() => setPriority(pr)}
+              >
                 {PRIORITY_LABEL[pr]}
               </button>
             ))}
@@ -134,7 +169,9 @@ export default function ProjectFormModal({
       </div>
       {err && <p className={s.fErr}>{err}</p>}
       <div className={s.modalF}>
+        {!project && !manager && <span className={s.note}>관리자가 승인하면 기록을 적을 수 있습니다</span>}
         {project &&
+          !periodOnly &&
           (confirmDel ? (
             <>
               <span className={s.fErr} style={{ margin: 0 }}>
@@ -155,7 +192,7 @@ export default function ProjectFormModal({
           취소
         </button>
         <button type='button' className={`${s.btn} ${s.primary}`} onClick={save} disabled={busy}>
-          {project ? '저장' : '만들기'}
+          {rejected ? '다시 요청' : project ? '저장' : manager ? '만들기' : '승인 요청'}
         </button>
       </div>
     </WnModal>

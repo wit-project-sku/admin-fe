@@ -10,8 +10,9 @@ import {
   lastOfMonth,
   sundayOf,
   type HolidayMap,
+  todayKst,
 } from './worknoteDates';
-import { PriorityChip } from './worknoteDisplay';
+import { PriorityChip, scheduleText } from './worknoteDisplay';
 import { titleText } from './worknoteFormat';
 import c from './Calendar.module.css';
 import s from './worknote.module.css';
@@ -36,28 +37,36 @@ const range = (a: string, b: string) => {
   return r;
 };
 
+/** 막대가 끝나는 날 — 지연이면 오늘까지 늘린다 */
+const barEnd = (p: WnProject) => (p.delayDays > 0 ? todayKst() : p.endDate);
+
 /** 기간이 겹치지 않는 프로젝트끼리 한 줄에 — 구글 캘린더의 종일 일정처럼 */
 function lanes(list: WnProject[], a: string, b: string) {
   const out: WnProject[][] = [];
   list
-    .filter((p) => p.endDate >= a && p.startDate <= b)
+    .filter((p) => barEnd(p) >= a && p.startDate <= b)
     .sort((x, y) => PRO[x.priority] - PRO[y.priority] || x.startDate.localeCompare(y.startDate))
     .forEach((p) => {
-      let li = out.findIndex((l) => l.every((q) => q.endDate < p.startDate || q.startDate > p.endDate));
+      let li = out.findIndex((l) => l.every((q) => barEnd(q) < p.startDate || q.startDate > barEnd(p)));
       if (li < 0) li = out.push([]) - 1;
       out[li].push(p);
     });
   return out;
 }
 
-/** 보이는 날 중 프로젝트 기간 안의 업무일이 이어지는 구간 [시작 칸, 끝 칸] — 주말·공휴일에서 끊는다 */
+/**
+ * 보이는 날 중 프로젝트 기간 안의 업무일이 이어지는 구간 [시작 칸, 끝 칸, 지연 구간인지] — 주말·공휴일에서 끊는다.
+ * 지연이면 끝일 다음 날부터 오늘까지를 지연 구간으로 따로 낸다.
+ */
 function segments(p: WnProject, days: string[], hol: HolidayMap) {
-  const out: [number, number][] = [];
+  const out: [number, number, boolean][] = [];
+  const end = barEnd(p);
   days.forEach((d, i) => {
-    if (d < p.startDate || d > p.endDate || isOff(d, hol)) return;
+    if (d < p.startDate || d > end || isOff(d, hol)) return;
+    const over = d > p.endDate;
     const last = out[out.length - 1];
-    if (last && last[1] === i - 1) last[1] = i;
-    else out.push([i, i]);
+    if (last && last[1] === i - 1 && last[2] === over) last[1] = i;
+    else out.push([i, i, over]);
   });
   return out;
 }
@@ -92,21 +101,40 @@ function Lanes({
       {shown.map((l, i) => (
         <div key={i} className={c.lane} style={cols}>
           {l.flatMap((p) =>
-            segments(p, days, hol).map(([a, b]) => (
-              <button
-                key={`${p.id}-${a}`}
-                type='button'
-                className={`${c.bar} ${c[`st_${p.status}`]} ${p.startDate < days[a] ? c.cutL : ''} ${p.endDate > days[b] ? c.cutR : ''}`}
-                style={{ gridColumn: `${a + 1} / ${b + 2}` }}
-                title={`${titleText(p.ownerName, p.title)} · ${fmtMd(p.startDate)} – ${fmtMd(p.endDate)}`}
-                onClick={() => onOpen(p.id)}
-              >
-                <span className={c.fill} style={{ width: `${p.progress}%` }} />
-                <PriorityChip priority={p.priority} />
-                <span className={c.bt}>{titleText(p.ownerName, p.title)}</span>
-                <span className={`${c.bp} ${s.num}`}>{p.progress}%</span>
-              </button>
-            )),
+            segments(p, days, hol).map(([a, b, over], i) =>
+              over ? (
+                <button
+                  key={`${p.id}-${a}-over`}
+                  type='button'
+                  className={`${c.bar} ${c.over} ${p.startDate < days[a] ? c.cutL : ''} ${barEnd(p) > days[b] ? c.cutR : ''}`}
+                  style={{ gridColumn: `${a + 1} / ${b + 2}` }}
+                  title={`${titleText(p.ownerName, p.title)} · 끝일 ${fmtMd(p.endDate)} · ${p.delayDays}일 지연`}
+                  onClick={() => onOpen(p.id)}
+                >
+                  {/* 끝일이 화면 앞이라 원래 막대가 안 보이면 지연 구간에 이름을 단다 */}
+                  {i === 0 && <span className={c.bt}>{titleText(p.ownerName, p.title)}</span>}
+                  {barEnd(p) <= days[b] && <span className={c.overT}>+{p.delayDays}일 지연</span>}
+                </button>
+              ) : (
+                <button
+                  key={`${p.id}-${a}`}
+                  type='button'
+                  className={`${c.bar} ${c[`st_${p.status}`]} ${p.startDate < days[a] ? c.cutL : ''} ${barEnd(p) > days[b] ? c.cutR : ''}`}
+                  style={{ gridColumn: `${a + 1} / ${b + 2}` }}
+                  title={`${titleText(p.ownerName, p.title)} · ${fmtMd(p.startDate)} – ${fmtMd(p.endDate)}`}
+                  onClick={() => onOpen(p.id)}
+                >
+                  <span className={c.fill} style={{ width: `${p.progress}%` }} />
+                  <PriorityChip priority={p.priority} />
+                  <span className={c.bt}>{titleText(p.ownerName, p.title)}</span>
+                  <span className={`${c.bp} ${s.num}`}>
+                    {p.status === 'DONE' && p.doneDiffDays != null && p.endDate <= days[b]
+                      ? scheduleText(p)?.text.replace(' 완료', '')
+                      : `${p.progress}%`}
+                  </span>
+                </button>
+              ),
+            ),
           )}
         </div>
       ))}
@@ -211,7 +239,7 @@ function MonthView({ from, weekends, projects, today, hol, onOpen, onGo }: Props
 
 function YearView({ from, projects, today, hol, onGo }: Props) {
   // 프로젝트가 걸친 업무일에 점
-  const has = (d: string) => !isOff(d, hol) && projects.some((p) => p.startDate <= d && p.endDate >= d);
+  const has = (d: string) => !isOff(d, hol) && projects.some((p) => p.startDate <= d && barEnd(p) >= d);
   return (
     <div className={c.yr}>
       {Array.from({ length: 12 }, (_, i) => {

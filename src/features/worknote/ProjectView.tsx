@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { NotebookPen, Trash2, X } from 'lucide-react';
+import { CalendarClock, NotebookPen, Trash2, X } from 'lucide-react';
+import { useGetMe } from '../../hooks/auth-api/useGetMe';
+import ProjectFormModal from './ProjectFormModal';
 import { useNavigate } from 'react-router-dom';
 import {
   useDeleteEntry,
@@ -8,7 +10,7 @@ import {
   worknoteErrorMessage,
 } from '../../hooks/worknote-api/useWorknote';
 import { dayLabel, fmtMd } from './worknoteDates';
-import { PriorityChip, Progress, ProgressBar, ProjectTitle } from './worknoteDisplay';
+import { PriorityChip, Progress, ProgressBar, ProjectTitle, scheduleText } from './worknoteDisplay';
 import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import s from './worknote.module.css';
 
@@ -23,10 +25,13 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
   const delEntry = useDeleteEntry();
   const [confirmDel, setConfirmDel] = useState(false);
   const [err, setErr] = useState('');
+  const [periodEdit, setPeriodEdit] = useState(false);
+  const { data: me } = useGetMe();
 
   if (isLoading) return <p className={s.empty}>불러오는 중</p>;
   if (error || !data) return <p className={s.errorBox}>{worknoteErrorMessage(error)}</p>;
-  const { project: p, entries } = data;
+  const { project: p, entries, periodChanges = [] } = data;
+  const sched = scheduleText(p);
   const adminDelete = p.canDelete && !p.mine;
 
   const removeProject = async () => {
@@ -63,6 +68,13 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
               title='기록 탭에서 열기'
             >
               <NotebookPen className={s.icon} />
+            </button>
+          )}
+          {/* 최고관리자 — 승인된 남의 프로젝트도 기간만 고친다 */}
+          {!p.mine && p.canEditPeriod && (
+            <button type='button' className={s.btn} onClick={() => setPeriodEdit(true)}>
+              <CalendarClock className={s.iconSm} />
+              기간 수정
             </button>
           )}
           {adminDelete &&
@@ -111,12 +123,39 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
           </span>
         </div>
         <div>
-          남은 업무일<b className={s.num}>{p.status === 'DONE' ? '–' : `${p.remainingBusinessDays}일`}</b>
+          {p.status === 'DONE' ? '완료' : p.delayDays > 0 ? '지연' : '남은 업무일'}
+          <b
+            className={s.num}
+            style={sched && sched.tone !== 'Early' && sched.tone !== 'On' ? { color: 'var(--red-text)' } : undefined}
+          >
+            {p.status === 'DONE'
+              ? `${p.doneOn ? fmtMd(p.doneOn) + ' · ' : ''}${sched?.text ?? '–'}`
+              : p.delayDays > 0
+                ? `+${p.delayDays}일`
+                : `${p.remainingBusinessDays}일`}
+          </b>
         </div>
         <div>
           업무 기록<b className={s.num}>{entries.length}건</b>
         </div>
       </div>
+      {periodChanges.length > 0 && (
+        <div className={s.history}>
+          <span className={s.historyH}>기간 변경 이력</span>
+          {periodChanges.map((c, i) => (
+            <div key={i} className={`${s.historyRow} ${s.num}`}>
+              <span>{fmtMd(c.changedOn)}</span>
+              <span>{c.changedBy}</span>
+              <span>
+                {fmtMd(c.fromStart)} – {fmtMd(c.fromEnd)} →{' '}
+                <b>
+                  {fmtMd(c.toStart)} – {fmtMd(c.toEnd)}
+                </b>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {err && <p className={s.errorBox}>{err}</p>}
       {entries.length === 0 && <p className={s.note}>적은 기록이 없습니다</p>}
       {groupByDate(entries).map(([date, list]) => (
@@ -140,6 +179,9 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
           ))}
         </div>
       ))}
+      {periodEdit && (
+        <ProjectFormModal project={p} myName={me?.name ?? ''} today={today} onClose={() => setPeriodEdit(false)} />
+      )}
     </>
   );
 }

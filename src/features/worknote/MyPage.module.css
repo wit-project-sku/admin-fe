@@ -263,3 +263,39 @@
 .pwBody input {
   width: 100%;
 }
+
+/* 꼭 적어야 하는데 비어 있는 칸 */
+.todo {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+/* 해당 없음 · 발급 전 체크 */
+.none {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.none input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+  margin: 0;
+}
+.withCheck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.withCheck > input:first-child {
+  flex: 1;
+  min-width: 0;
+}

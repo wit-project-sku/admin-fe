@@ -14,22 +14,17 @@ const USERNAME = /^[A-Za-z0-9]{4,20}$/;
 const PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*?&])[A-Za-z\d$@!%*?&]{8,20}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
 
-/** 관리자 정원 — admin-be UserServiceImpl.MAX_ADMINS 와 같게 */
-export const MAX_ADMINS = 2;
-
 type Props = {
   user?: UserListItem;
-  /** 삭제하지 않은 관리자 수(사용 안 함 포함) */
-  adminCount: number;
   /** 로그인한 내 계정 id — 내 권한은 바꿀 수 없다 */
   meId?: number;
   onClose: () => void;
   onCreated?: () => void;
 };
 
-/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자(관리자는 2명까지, 내 권한은 못 바꿈). 아이디는 바꿀 수 없고,
+/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 아이디는 바꿀 수 없고,
  * 비밀번호는 만들 때만 정한다(그 뒤에는 본인만 마이페이지에서 바꾼다). */
-export default function AccountFormModal({ user, adminCount, meId, onClose, onCreated }: Props) {
+export default function AccountFormModal({ user, meId, onClose, onCreated }: Props) {
   const qc = useQueryClient();
   const { createUserAsync, isPending: creating } = useCreateUser();
   const { updateUserAsync, isPending: updating } = useUpdateUser();
@@ -41,7 +36,6 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
   const [active, setActive] = useState(user?.isActive ?? true);
   const [role, setRole] = useState<AdminUserRole>(user?.role ?? 'ROLE_EMPLOYEE');
   const isMe = !!user && user.userId === meId;
-  const seatFull = adminCount >= MAX_ADMINS && user?.role !== 'ROLE_ADMIN';
   const [err, setErr] = useState('');
 
   const save = async () => {
@@ -163,7 +157,7 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
               type='button'
               className={role === 'ROLE_ADMIN' ? s.on : ''}
               onClick={() => setRole('ROLE_ADMIN')}
-              disabled={isMe || seatFull}
+              disabled={isMe}
             >
               관리자
             </button>
@@ -171,11 +165,9 @@ export default function AccountFormModal({ user, adminCount, meId, onClose, onCr
           <p className={s.note}>
             {isMe
               ? '내 계정의 권한은 바꿀 수 없습니다'
-              : seatFull
-                ? `관리자는 ${MAX_ADMINS}명까지 둘 수 있습니다 · 지금 ${adminCount}명`
-                : role === 'ROLE_ADMIN'
-                  ? '팀원 계정 탭과 모든 팀원 정보를 볼 수 있습니다'
-                  : '업무노트와 관리자 웹을 쓰고, 팀원 계정 관리는 할 수 없습니다'}
+              : role === 'ROLE_ADMIN'
+                ? '팀원 계정 탭과 모든 팀원 정보를 볼 수 있습니다'
+                : '업무노트와 관리자 웹을 쓰고, 팀원 계정 관리는 할 수 없습니다'}
           </p>
         </div>
         {user && (

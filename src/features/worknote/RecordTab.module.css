@@ -1,7 +1,7 @@
 .rec {
   display: grid;
   grid-template-columns: 400px 1fr;
-  height: calc(100vh - var(--header-h) - 48px);
+  height: calc(100vh - var(--header-h) - var(--banner-h, 0px) - 48px);
   gap: 24px;
   padding: 24px;
   background: var(--bg-canvas);
@@ -253,4 +253,22 @@
 .pgPick select {
   width: auto;
   height: 30px;
+}
+
+.rejected {
+  justify-content: space-between;
+  background: var(--red-bg);
+  color: var(--red-text);
+  border-color: #fecaca;
+}
+.rejected b {
+  font-weight: 600;
+}
+.bad {
+  color: var(--red-text);
+}
+
+.grp svg {
+  margin-right: 4px;
+  vertical-align: -2px;
 }
