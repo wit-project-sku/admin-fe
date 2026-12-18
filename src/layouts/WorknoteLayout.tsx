@@ -1,9 +1,13 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, ChartGantt, NotebookPen, UserCog, Users } from 'lucide-react';
-import { canManageAllUsers, useGetMe } from '../hooks/auth-api/useGetMe';
+import { canManageAllUsers, isWorknoteManager, useGetMe } from '../hooks/auth-api/useGetMe';
+import { usePendingProjects } from '../hooks/worknote-api/useWorknote';
 import LogoutButton from '../components/common/LogoutButton';
 import { getRoleLabel } from '../utils/roleAccess';
 import AppSwitch from '../features/worknote/AppSwitch';
+import { BANNER_H, ProfileBanner, TeamProfileBanner } from '../features/worknote/ProfileState';
+import { useMyProfile, useStaffProfileSummaries } from '../hooks/user-api/useStaffProfile';
+import type { CSSProperties } from 'react';
 import styles from './WorknoteLayout.module.css';
 
 /** 연구자 노트 — 연구노트 파일을 모아 둔 구글 드라이브 폴더(공유받은 계정만 열린다) */
@@ -17,9 +21,16 @@ export default function WorknoteLayout() {
   const { pathname } = useLocation();
   const name = me?.name || me?.username || '';
   const full = pathname.startsWith('/worknote/record');
+  const prof = useMyProfile().data;
+  const manager = isWorknoteManager(me?.role);
+  const mine = !!prof && !prof.filled && pathname !== '/worknote/me';
+  // 관리자·최고관리자 — 신상 정보를 다 적지 않은 팀원(본인 띠가 먼저)
+  const team = (useStaffProfileSummaries(manager).data ?? []).filter((x) => !x.filled && x.userId !== me?.userId);
+  const banner = mine || team.length > 0;
+  const pending = usePendingProjects(manager).data?.length ?? 0;
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} style={{ '--banner-h': `${banner ? BANNER_H : 0}px` } as CSSProperties}>
       <div className={styles.sticky}>
         <header className={styles.topbar}>
           <div className={styles.brand}>
@@ -44,6 +55,11 @@ export default function WorknoteLayout() {
           <NavLink to='/worknote/projects' className={tabClass}>
             <ChartGantt className={styles.icon} />
             프로젝트
+            {pending > 0 && (
+              <span className={styles.badge} title={`승인 대기 ${pending}건`}>
+                {pending}
+              </span>
+            )}
           </NavLink>
           <NavLink to='/worknote/record' className={tabClass}>
             <NotebookPen className={styles.icon} />
@@ -65,6 +81,7 @@ export default function WorknoteLayout() {
             </NavLink>
           )}
         </nav>
+        {mine && prof ? <ProfileBanner me={prof} /> : team.length > 0 && <TeamProfileBanner list={team} />}
       </div>
       <main className={full ? styles.mainFull : styles.main}>
         <Outlet />

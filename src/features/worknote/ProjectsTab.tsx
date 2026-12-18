@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useRangeEntries, useTimeline, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import type { ProjectStatus, WnEntry, WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
+import PendingBar from './PendingBar';
 import Calendar from './Calendar';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
@@ -94,6 +95,7 @@ export default function ProjectsTab() {
 
   return (
     <>
+      <PendingBar />
       <div className={s.filters}>
         <div className={s.seg}>
           {STATUS_TABS.map((t, i) => (

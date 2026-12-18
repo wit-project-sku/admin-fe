@@ -59,6 +59,7 @@
 .stOff::before {
   display: none;
 }
+.roleSuper,
 .roleAdmin,
 .roleEmp {
   display: inline-block;
@@ -70,6 +71,10 @@
 .roleAdmin {
   background: #eef4ff;
   color: #1d4ed8;
+}
+.roleSuper {
+  background: #1d4ed8;
+  color: #fff;
 }
 .roleEmp {
   background: #f3f4f6;

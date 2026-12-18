@@ -13,6 +13,7 @@ import { normalizePhone, phoneDigits } from '@/utils/normalizePhone';
 import { getRoleLabel } from '../../utils/roleAccess';
 import type { UserRole } from '../../hooks/auth-api/useGetMe';
 import PasswordModal from './PasswordModal';
+import { ProfileDueNote } from './ProfileState';
 import { DEGREES, dotDate } from './staffProfileFormat';
 import m from './MyPage.module.css';
 import s from './worknote.module.css';
@@ -41,6 +42,7 @@ export default function MyPage() {
         <h1>마이페이지</h1>
         <span className={s.note}>본인과 관리자만 볼 수 있습니다</span>
       </div>
+      {!p.filled && <ProfileDueNote p={p} />}
       <div className={m.me}>
         <aside className={`${m.card} ${m.side}`}>
           <div className={m.big}>{p.name.slice(0, 1)}</div>
@@ -62,26 +64,36 @@ export default function MyPage() {
           {editing === 'basic' ? (
             <BasicForm {...props} />
           ) : (
-            <Sec title='기본 정보' onEdit={edit('basic')} locked={!!editing}>
+            <Sec title='기본 정보' onEdit={edit('basic')} locked={!!editing} todo={p.missing.includes('생년월일')}>
               <div className={m.grid}>
                 <F label='생년월일' v={dotDate(p.birthDate)} num />
                 <F label='전화번호' v={p.phoneNumber ? normalizePhone(p.phoneNumber) : null} num />
                 <F label='업무용 이메일' v={p.email} />
-                <F label='국가연구자번호' v={p.researcherNo} num />
+                <F
+                  label='국가연구자번호'
+                  v={p.researcherNo ?? (p.researcherNoPending ? '발급 전' : null)}
+                  num={!!p.researcherNo}
+                />
               </div>
             </Sec>
           )}
           {editing === 'skills' ? (
             <TextForm {...props} title='역량' field='skills' max={2000} rows={5} />
           ) : (
-            <Sec title='역량' onEdit={edit('skills')} locked={!!editing} empty={!p.skills}>
+            <Sec title='역량' onEdit={edit('skills')} locked={!!editing} empty={!p.skills} todo={!p.skills}>
               <p className={m.para}>{p.skills}</p>
             </Sec>
           )}
           {editing === 'edu' ? (
             <EduForm {...props} />
           ) : (
-            <Sec title='학력' onEdit={edit('edu')} locked={!!editing} empty={p.educations.length === 0}>
+            <Sec
+              title='학력'
+              onEdit={edit('edu')}
+              locked={!!editing}
+              empty={p.educations.length === 0}
+              todo={p.educations.length === 0}
+            >
               <table className={m.rows}>
                 <thead>
                   <tr>
@@ -107,7 +119,14 @@ export default function MyPage() {
           {editing === 'career' ? (
             <CareerForm {...props} />
           ) : (
-            <Sec title='경력' onEdit={edit('career')} locked={!!editing} empty={p.careers.length === 0}>
+            <Sec
+              title='경력'
+              onEdit={edit('career')}
+              locked={!!editing}
+              empty={p.careers.length === 0}
+              none={p.careersNone}
+              todo={p.missing.includes('경력')}
+            >
               <table className={m.rows}>
                 <thead>
                   <tr>
@@ -131,7 +150,14 @@ export default function MyPage() {
           {editing === 'lang' ? (
             <TextForm {...props} title='어학' field='languages' max={500} rows={2} />
           ) : (
-            <Sec title='어학' onEdit={edit('lang')} locked={!!editing} empty={!p.languages}>
+            <Sec
+              title='어학'
+              onEdit={edit('lang')}
+              locked={!!editing}
+              empty={!p.languages}
+              none={p.languagesNone}
+              todo={p.missing.includes('어학')}
+            >
               <p className={m.para}>{p.languages}</p>
             </Sec>
           )}
@@ -142,17 +168,27 @@ export default function MyPage() {
   );
 }
 
-function Sec(props: { title: string; onEdit: () => void; locked: boolean; empty?: boolean; children: ReactNode }) {
-  const { title, onEdit, locked, empty = false, children } = props;
+/** none = '해당 없음'에 체크함 · todo = 꼭 적어야 하는데 비어 있음 */
+function Sec(props: {
+  title: string;
+  onEdit: () => void;
+  locked: boolean;
+  empty?: boolean;
+  none?: boolean;
+  todo?: boolean;
+  children: ReactNode;
+}) {
+  const { title, onEdit, locked, empty = false, none = false, todo = false, children } = props;
   return (
     <section className={`${m.card} ${m.sec}`}>
       <div className={m.sh}>
         <h2>{title}</h2>
+        {todo && <span className={m.todo}>적어야 함</span>}
         <button type='button' className={s.btn} onClick={onEdit} disabled={locked}>
-          {empty ? '적기' : '수정'}
+          {empty && !none ? '적기' : '수정'}
         </button>
       </div>
-      {empty ? <p className={m.empty}>아직 적지 않았습니다</p> : children}
+      {empty ? <p className={m.empty}>{none ? '해당 없음' : '아직 적지 않았습니다'}</p> : children}
     </section>
   );
 }
@@ -170,18 +206,21 @@ function F({ label, v, num = false }: { label: string; v: string | null | undefi
 function EditSec(props: {
   title: string;
   note?: string;
+  /** 제목 줄 오른쪽 체크(해당 없음) */
+  check?: ReactNode;
   onCancel: () => void;
   onSave: () => void;
   busy: boolean;
   err: string;
   children: ReactNode;
 }) {
-  const { title, note, onCancel, onSave, busy, err, children } = props;
+  const { title, note, check, onCancel, onSave, busy, err, children } = props;
   return (
     <section className={`${m.card} ${m.sec} ${m.editing}`}>
       <div className={m.sh}>
         <h2>{title}</h2>
         {note && <span className={s.note}>{note}</span>}
+        {check}
       </div>
       {children}
       {err && <p className={s.fErr}>{err}</p>}
@@ -222,17 +261,23 @@ function BasicForm({ p, onDone }: FormProps) {
     email: p.email ?? '',
     researcherNo: p.researcherNo ?? '',
   });
+  const [pending, setPending] = useState(!p.researcherNo && p.researcherNoPending);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
   const bad = {
     phoneNumber: !PHONE.test(v.phoneNumber) ? "전화번호는 '-' 없이 숫자 9~11자리로 입력해 주세요" : '',
     email: !EMAIL.test(v.email) ? '업무용 이메일 형식이 올바르지 않습니다' : '',
-    researcherNo: v.researcherNo && !/^\d{1,20}$/.test(v.researcherNo) ? '국가연구자번호는 숫자만 입력해 주세요' : '',
+    researcherNo:
+      !pending && !v.researcherNo
+        ? "번호를 적거나 '발급 전'에 체크해 주세요"
+        : v.researcherNo && !/^\d{1,20}$/.test(v.researcherNo)
+          ? '국가연구자번호는 숫자만 입력해 주세요'
+          : '',
   };
   const [tried, setTried] = useState(false);
   const submit = () => {
     setTried(true);
     if (Object.values(bad).some(Boolean)) return;
-    void save(v);
+    void save({ ...v, researcherNo: pending ? '' : v.researcherNo, researcherNoPending: pending });
   };
   const errOf = (k: keyof typeof bad) => (tried && bad[k] ? bad[k] : '');
 
@@ -261,12 +306,17 @@ function BasicForm({ p, onDone }: FormProps) {
           />
         </Field>
         <Field label='국가연구자번호' err={errOf('researcherNo')}>
-          <input
-            inputMode='numeric'
-            className={`${s.input} ${errOf('researcherNo') ? m.bad : ''}`}
-            value={v.researcherNo}
-            onChange={set('researcherNo')}
-          />
+          <div className={m.withCheck}>
+            <input
+              inputMode='numeric'
+              className={`${s.input} ${errOf('researcherNo') ? m.bad : ''}`}
+              value={pending ? '' : v.researcherNo}
+              placeholder={pending ? '회사에서 발급받으면 적어 주세요' : ''}
+              disabled={pending}
+              onChange={set('researcherNo')}
+            />
+            <NoneCheck label='발급 전' checked={pending} onChange={setPending} />
+          </div>
         </Field>
       </div>
     </EditSec>
@@ -287,23 +337,31 @@ function TextForm(props: FormProps & { title: string; field: 'skills' | 'languag
   const { p, onDone, title, field, max, rows } = props;
   const { save, busy, err } = useSave(onDone);
   const [v, setV] = useState(p[field] ?? '');
+  // 어학만 '해당 없음'을 고를 수 있다
+  const canNone = field === 'languages';
+  const [none, setNone] = useState(canNone && p.languagesNone && !p.languages);
   return (
     <EditSec
       title={title}
-      note={`${v.length} / ${max}자`}
+      note={none ? undefined : `${v.length} / ${max}자`}
+      check={canNone && <NoneCheck label='해당 없음' checked={none} onChange={setNone} />}
       onCancel={onDone}
-      onSave={() => save({ [field]: v })}
+      onSave={() => save(canNone ? { languages: none ? '' : v, languagesNone: none } : { [field]: v })}
       busy={busy}
       err={err}
     >
-      <textarea
-        className={`${s.input} ${m.ta}`}
-        rows={rows}
-        maxLength={max}
-        value={v}
-        autoFocus
-        onChange={(e) => setV(e.target.value)}
-      />
+      {none ? (
+        <p className={m.empty}>어학 성적·자격이 없으면 이대로 저장하세요</p>
+      ) : (
+        <textarea
+          className={`${s.input} ${m.ta}`}
+          rows={rows}
+          maxLength={max}
+          value={v}
+          autoFocus
+          onChange={(e) => setV(e.target.value)}
+        />
+      )}
     </EditSec>
   );
 }
@@ -373,51 +431,74 @@ function EduForm({ p, onDone }: FormProps) {
 function CareerForm({ p, onDone }: FormProps) {
   const { save, busy, err } = useSave(onDone);
   const [rows, setRows] = useState<StaffCareer[]>(p.careers.length ? p.careers : [emptyCareer()]);
+  const [none, setNone] = useState(p.careersNone && p.careers.length === 0);
   const upd = (i: number, k: keyof StaffCareer, val: string) =>
     setRows(rows.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
   return (
     <EditSec
       title='경력'
-      note='최근 경력을 위에 적어 주세요'
+      note={none ? undefined : '최근 경력을 위에 적어 주세요'}
+      check={<NoneCheck label='해당 없음' checked={none} onChange={setNone} />}
       onCancel={onDone}
-      onSave={() => save({ careers: rows.filter((r) => filledRow(r.company, r.period, r.duty)) })}
+      onSave={() =>
+        save(
+          none
+            ? { careers: [], careersNone: true }
+            : { careers: rows.filter((r) => filledRow(r.company, r.period, r.duty)), careersNone: false },
+        )
+      }
       busy={busy}
       err={err}
     >
-      <div className={`${m.colh} ${m.careerCols}`}>
-        <span>회사</span>
-        <span>기간</span>
-        <span>업무</span>
-        <span />
-      </div>
-      {rows.map((r, i) => (
-        <div key={i} className={`${m.erow} ${m.careerCols}`}>
-          <input
-            className={s.input}
-            placeholder='회사'
-            maxLength={100}
-            value={r.company ?? ''}
-            onChange={(e) => upd(i, 'company', e.target.value)}
-          />
-          <input
-            className={s.input}
-            placeholder='2024.03 – 현재'
-            maxLength={50}
-            value={r.period ?? ''}
-            onChange={(e) => upd(i, 'period', e.target.value)}
-          />
-          <input
-            className={s.input}
-            placeholder='업무'
-            maxLength={200}
-            value={r.duty ?? ''}
-            onChange={(e) => upd(i, 'duty', e.target.value)}
-          />
-          <RemoveBtn onClick={() => setRows(rows.filter((_, j) => j !== i))} />
-        </div>
-      ))}
-      {rows.length < 20 && <AddBtn label='경력 추가' onClick={() => setRows([...rows, emptyCareer()])} />}
+      {none ? (
+        <p className={m.empty}>첫 직장이면 이대로 저장하세요</p>
+      ) : (
+        <>
+          <div className={`${m.colh} ${m.careerCols}`}>
+            <span>회사</span>
+            <span>기간</span>
+            <span>업무</span>
+            <span />
+          </div>
+          {rows.map((r, i) => (
+            <div key={i} className={`${m.erow} ${m.careerCols}`}>
+              <input
+                className={s.input}
+                placeholder='회사'
+                maxLength={100}
+                value={r.company ?? ''}
+                onChange={(e) => upd(i, 'company', e.target.value)}
+              />
+              <input
+                className={s.input}
+                placeholder='2024.03 – 현재'
+                maxLength={50}
+                value={r.period ?? ''}
+                onChange={(e) => upd(i, 'period', e.target.value)}
+              />
+              <input
+                className={s.input}
+                placeholder='업무'
+                maxLength={200}
+                value={r.duty ?? ''}
+                onChange={(e) => upd(i, 'duty', e.target.value)}
+              />
+              <RemoveBtn onClick={() => setRows(rows.filter((_, j) => j !== i))} />
+            </div>
+          ))}
+          {rows.length < 20 && <AddBtn label='경력 추가' onClick={() => setRows([...rows, emptyCareer()])} />}
+        </>
+      )}
     </EditSec>
+  );
+}
+
+function NoneCheck({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className={m.none}>
+      <input type='checkbox' checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
   );
 }
 

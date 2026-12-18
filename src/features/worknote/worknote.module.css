@@ -41,6 +41,13 @@
   padding: 0 6px;
   margin-right: 4px;
 }
+/* 제목 뒤 라벨(삭제된 팀원·승인·지연·조기 완료) — 제목과 라벨 사이를 띄운다 */
+.ptitle ~ .delTag,
+.ptitle ~ .dTag,
+.ptitle ~ .chip {
+  margin-left: 8px;
+  margin-right: 0;
+}
 .dur {
   display: inline-block;
   flex: none;
@@ -112,7 +119,7 @@
   color: #15803d;
 }
 
-/* 우선순위 — 제목 앞 작은 글자 칩. 긴급만 색을 채운다 */
+/* 우선순위 — 제목 앞 작은 글자 칩. 우선·보통·여유는 무채색, 긴급만 빨강 */
 .prio {
   display: inline-flex;
   align-items: center;
@@ -133,13 +140,6 @@
   background: #dc2626;
   border-color: #dc2626;
   color: #fff;
-}
-.prio_HIGH {
-  border-color: #fca5a5;
-  color: #b91c1c;
-}
-.prio_LOW {
-  color: var(--text-muted);
 }
 
 /* 진행 막대 + 일정 경과선 */
@@ -168,7 +168,7 @@
   background: #c2c7cf;
 }
 .pbar_done {
-  background: #16a34a;
+  background: #0b8043;
 }
 
 /* 상태 버튼 — 진행 중 파랑 · 보류 주황 · 완료 초록 */
@@ -201,31 +201,27 @@
   height: 8px;
   border-radius: 50%;
 }
-.st_IN_PROGRESS i {
-  background: #2563eb;
+/* 상태 필터 = 달력 막대 · 구글 캘린더 일정과 같은 색(Calendar.module.css .st_*) */
+.st_IN_PROGRESS {
+  --st: #3f51b5;
 }
-.st_ON_HOLD i {
-  background: #ea580c;
+.st_ON_HOLD {
+  --st: #f4511e;
 }
+.st_DONE {
+  --st: #0b8043;
+}
+.st_IN_PROGRESS i,
+.st_ON_HOLD i,
 .st_DONE i {
-  background: #16a34a;
+  background: var(--st);
 }
-.stOn.st_IN_PROGRESS {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
-  font-weight: 500;
-}
-.stOn.st_ON_HOLD {
-  background: #fff7ed;
-  border-color: #fdba74;
-  color: #c2410c;
-  font-weight: 500;
-}
+.stOn.st_IN_PROGRESS,
+.stOn.st_ON_HOLD,
 .stOn.st_DONE {
-  background: #f0fdf4;
-  border-color: #86efac;
-  color: #15803d;
+  background: color-mix(in srgb, var(--st) 8%, #fff);
+  border-color: color-mix(in srgb, var(--st) 45%, #fff);
+  color: color-mix(in srgb, var(--st) 80%, #000);
   font-weight: 500;
 }
 
@@ -475,7 +471,7 @@
 /* 오른쪽 패널 */
 .drawer {
   position: fixed;
-  top: calc(var(--header-h) + 44px);
+  top: calc(var(--header-h) + var(--banner-h, 0px) + 44px);
   right: 0;
   bottom: 0;
   width: 600px;
@@ -789,4 +785,96 @@
 .chipSt_DONE {
   background: #f0fdf4;
   color: #15803d;
+}
+
+/* ── 승인·기간 잠금·지연(2026-12 5기능) ── */
+.fDates {
+  flex-wrap: wrap;
+}
+.lockNote {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.rejectBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 24px 16px;
+  padding: 12px 16px;
+  border: 1px solid #fecaca;
+  background: var(--red-bg);
+  color: var(--red-text);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.rejectBox b {
+  font-weight: 600;
+}
+.rejectBox .note {
+  flex-basis: 100%;
+}
+.chipAp_PENDING {
+  background: #fffbeb;
+  color: #92400e;
+}
+.chipAp_REJECTED {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+/* +N일 지연 · N일 일찍 · N일 늦게 */
+.dTag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dTagDelay,
+.dTagLate {
+  background: var(--red-bg);
+  color: var(--red-text);
+}
+.dTagEarly {
+  background: #f0fdf4;
+  color: #15803d;
+}
+.dTagOn {
+  background: #f3f4f6;
+  color: var(--text-secondary);
+}
+
+/* 기간 변경 이력 */
+.history {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-muted);
+  font-size: 13px;
+}
+.historyH {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.historyRow {
+  display: grid;
+  grid-template-columns: 48px 64px 1fr;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+.historyRow b {
+  color: var(--text-primary);
+  font-weight: 600;
 }

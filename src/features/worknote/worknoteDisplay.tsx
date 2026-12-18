@@ -11,6 +11,8 @@ export function ProjectTitle({ p, withDuration = true }: { p: WnProject; withDur
         W)WIT={p.ownerName ?? '알 수 없음'}&gt;{p.title}
       </span>
       {p.ownerDeleted && <span className={s.delTag}>삭제된 팀원</span>}
+      {p.approval !== 'APPROVED' && <ApprovalChip p={p} />}
+      <ScheduleTag p={p} />
       {withDuration && (
         <span className={`${s.dur} ${s.num}`} title='주말·공휴일을 뺀 업무일'>
           {p.businessDays}일
@@ -18,6 +20,32 @@ export function ProjectTitle({ p, withDuration = true }: { p: WnProject; withDur
       )}
     </>
   );
+}
+
+/** 승인 대기 · 거절 — 승인된 것은 표시하지 않는다 */
+export function ApprovalChip({ p }: { p: WnProject }) {
+  if (p.approval === 'APPROVED') return null;
+  return (
+    <span className={`${s.chip} ${s[`chipAp_${p.approval}`]}`} title={p.rejectReason ?? undefined}>
+      {p.approval === 'PENDING' ? '승인 대기' : '거절됨'}
+    </span>
+  );
+}
+
+/** 일정 — 진행 중이면 '+N일 지연'(보류는 세지 않음), 완료면 '-N일 조기 완료'·'+N일 지연 완료'·'끝일에 완료' (업무일) */
+export function scheduleText(p: WnProject): { text: string; tone: 'Delay' | 'Early' | 'Late' | 'On' } | null {
+  if (p.status !== 'DONE') return p.delayDays > 0 ? { text: `+${p.delayDays}일 지연`, tone: 'Delay' } : null;
+  const d = p.doneDiffDays;
+  if (d == null) return null;
+  if (d > 0) return { text: `-${d}일 조기 완료`, tone: 'Early' };
+  if (d < 0) return { text: `+${-d}일 지연 완료`, tone: 'Late' };
+  return { text: '끝일에 완료', tone: 'On' };
+}
+
+export function ScheduleTag({ p }: { p: WnProject }) {
+  const t = scheduleText(p);
+  if (!t) return null;
+  return <span className={`${s.dTag} ${s[`dTag${t.tone}`]}`}>{t.text}</span>;
 }
 
 /** 우선순위 — 중(기본)은 표시하지 않는다 */

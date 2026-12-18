@@ -30,22 +30,49 @@ export type StaffProfile = {
   languages: string | null;
   educations: StaffEducation[];
   careers: StaffCareer[];
+  /** 국가연구자번호 '발급 전'(새 계정 기본값) */
+  researcherNoPending: boolean;
+  /** 경력 '해당 없음' */
+  careersNone: boolean;
+  /** 어학 '해당 없음' */
+  languagesNone: boolean;
+  /** 다 적었는지 — 생년월일·역량·학력 + 경력·어학·연구자번호(또는 해당 없음·발급 전) */
   filled: boolean;
+  /** 아직 안 적은 칸 이름 */
+  missing: string[];
+  /** 적어야 하는 날(계정 만든 날 + 7일) */
+  profileDueOn: string;
+  /** 남은 날수 — 음수면 지난 날수 */
+  profileDaysLeft: number;
 };
 
 export type StaffProfileSummary = {
   userId: number;
+  name: string;
   employeeNo: string | null;
   position: string | null;
   joinedOn: string | null;
   filled: boolean;
+  missing: string[];
+  profileDaysLeft: number;
+  researcherNoPending: boolean;
 };
 
 /** 보낸 칸만 바뀐다 — 빈 문자열은 지움, 학력·경력은 통째로 */
 export type MyProfileBody = Partial<
   Pick<
     StaffProfile,
-    'email' | 'phoneNumber' | 'birthDate' | 'personalEmail' | 'researcherNo' | 'highestDegree' | 'skills' | 'languages'
+    | 'email'
+    | 'phoneNumber'
+    | 'birthDate'
+    | 'personalEmail'
+    | 'researcherNo'
+    | 'highestDegree'
+    | 'skills'
+    | 'languages'
+    | 'researcherNoPending'
+    | 'careersNone'
+    | 'languagesNone'
   >
 > & { educations?: StaffEducation[]; careers?: StaffCareer[] };
 

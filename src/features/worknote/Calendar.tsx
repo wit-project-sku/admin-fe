@@ -10,8 +10,9 @@ import {
   lastOfMonth,
   sundayOf,
   type HolidayMap,
+  todayKst,
 } from './worknoteDates';
-import { PriorityChip } from './worknoteDisplay';
+import { PriorityChip, scheduleText } from './worknoteDisplay';
 import { titleText } from './worknoteFormat';
 import c from './Calendar.module.css';
 import s from './worknote.module.css';
@@ -36,28 +37,49 @@ const range = (a: string, b: string) => {
   return r;
 };
 
+/**
+ * 빗금 구간 — 계획과 실제가 어긋난 날들. 막대 색은 상태 색 그대로 두고 이 구간에만 빗금을 친다.
+ * 지연(진행 중만, 보류는 세지 않음): 끝일 다음 날 ~ 오늘 · 늦게 완료: 끝일 다음 날 ~ 완료일 · 일찍 완료: 완료일 다음 날 ~ 끝일
+ */
+function hatchOf(p: WnProject): [string, string] | null {
+  if (p.status !== 'DONE') return p.delayDays > 0 ? [addDays(p.endDate, 1), todayKst()] : null;
+  if (!p.doneOn || !p.doneDiffDays) return null;
+  return p.doneDiffDays > 0 ? [addDays(p.doneOn, 1), p.endDate] : [addDays(p.endDate, 1), p.doneOn];
+}
+/** 막대가 끝나는 날 — 빗금 구간까지 */
+const barEnd = (p: WnProject) => {
+  const h = hatchOf(p);
+  return h && h[1] > p.endDate ? h[1] : p.endDate;
+};
+
 /** 기간이 겹치지 않는 프로젝트끼리 한 줄에 — 구글 캘린더의 종일 일정처럼 */
 function lanes(list: WnProject[], a: string, b: string) {
   const out: WnProject[][] = [];
   list
-    .filter((p) => p.endDate >= a && p.startDate <= b)
+    .filter((p) => barEnd(p) >= a && p.startDate <= b)
     .sort((x, y) => PRO[x.priority] - PRO[y.priority] || x.startDate.localeCompare(y.startDate))
     .forEach((p) => {
-      let li = out.findIndex((l) => l.every((q) => q.endDate < p.startDate || q.startDate > p.endDate));
+      let li = out.findIndex((l) => l.every((q) => barEnd(q) < p.startDate || q.startDate > barEnd(p)));
       if (li < 0) li = out.push([]) - 1;
       out[li].push(p);
     });
   return out;
 }
 
-/** 보이는 날 중 프로젝트 기간 안의 업무일이 이어지는 구간 [시작 칸, 끝 칸] — 주말·공휴일에서 끊는다 */
+/**
+ * 보이는 날 중 프로젝트 기간 안의 업무일이 이어지는 구간 [시작 칸, 끝 칸, 빗금 구간인지] — 주말·공휴일에서 끊는다.
+ * 빗금 구간(hatchOf)은 따로 낸다.
+ */
 function segments(p: WnProject, days: string[], hol: HolidayMap) {
-  const out: [number, number][] = [];
+  const out: [number, number, boolean][] = [];
+  const end = barEnd(p);
+  const h = hatchOf(p);
   days.forEach((d, i) => {
-    if (d < p.startDate || d > p.endDate || isOff(d, hol)) return;
+    if (d < p.startDate || d > end || isOff(d, hol)) return;
+    const over = !!h && d >= h[0] && d <= h[1];
     const last = out[out.length - 1];
-    if (last && last[1] === i - 1) last[1] = i;
-    else out.push([i, i]);
+    if (last && last[1] === i - 1 && last[2] === over) last[1] = i;
+    else out.push([i, i, over]);
   });
   return out;
 }
@@ -91,23 +113,49 @@ function Lanes({
     <>
       {shown.map((l, i) => (
         <div key={i} className={c.lane} style={cols}>
-          {l.flatMap((p) =>
-            segments(p, days, hol).map(([a, b]) => (
-              <button
-                key={`${p.id}-${a}`}
-                type='button'
-                className={`${c.bar} ${c[`st_${p.status}`]} ${p.startDate < days[a] ? c.cutL : ''} ${p.endDate > days[b] ? c.cutR : ''}`}
-                style={{ gridColumn: `${a + 1} / ${b + 2}` }}
-                title={`${titleText(p.ownerName, p.title)} · ${fmtMd(p.startDate)} – ${fmtMd(p.endDate)}`}
-                onClick={() => onOpen(p.id)}
-              >
-                <span className={c.fill} style={{ width: `${p.progress}%` }} />
-                <PriorityChip priority={p.priority} />
-                <span className={c.bt}>{titleText(p.ownerName, p.title)}</span>
-                <span className={`${c.bp} ${s.num}`}>{p.progress}%</span>
-              </button>
-            )),
-          )}
+          {l.flatMap((p) => {
+            const seg = segments(p, days, hol);
+            const sch = scheduleText(p);
+            return seg.map(([a, b, over], i) => {
+              // 빗금 구간과 맞닿은 쪽은 이음매 없이 붙인다
+              const joinL = i > 0 && seg[i - 1][1] === a - 1;
+              const joinR = i < seg.length - 1 && seg[i + 1][0] === b + 1;
+              const cls = `${c.bar} ${c[`st_${p.status}`]} ${p.startDate < days[a] || joinL ? c.cutL : ''} ${barEnd(p) > days[b] || joinR ? c.cutR : ''}`;
+              const name = titleText(p.ownerName, p.title);
+              return over ? (
+                <button
+                  key={`${p.id}-${a}-over`}
+                  type='button'
+                  className={`${cls} ${c.hatch}`}
+                  style={{ gridColumn: `${a + 1} / ${b + 2}` }}
+                  title={`${name} · 끝일 ${fmtMd(p.endDate)}${p.doneOn ? ` · 완료 ${fmtMd(p.doneOn)}` : ''} · ${sch?.text ?? ''}`}
+                  onClick={() => onOpen(p.id)}
+                >
+                  {/* 원래 막대가 화면 앞이라 안 보이면 빗금 구간에 이름을 단다 */}
+                  {i === 0 && <span className={c.bt}>{name}</span>}
+                  {barEnd(p) <= days[b] && sch && (
+                    <span className={`${c.hatchT} ${c[`hatch${sch.tone}`]}`}>{sch.text}</span>
+                  )}
+                </button>
+              ) : (
+                <button
+                  key={`${p.id}-${a}`}
+                  type='button'
+                  className={cls}
+                  style={{ gridColumn: `${a + 1} / ${b + 2}` }}
+                  title={`${name} · ${fmtMd(p.startDate)} – ${fmtMd(p.endDate)}`}
+                  onClick={() => onOpen(p.id)}
+                >
+                  <span className={c.fill} style={{ width: `${p.progress}%` }} />
+                  <PriorityChip priority={p.priority} />
+                  <span className={c.bt}>{name}</span>
+                  <span className={`${c.bp} ${s.num}`}>
+                    {sch?.tone === 'On' && p.endDate <= days[b] ? sch.text : `${p.progress}%`}
+                  </span>
+                </button>
+              );
+            });
+          })}
         </div>
       ))}
       {more > 0 && (
@@ -211,7 +259,7 @@ function MonthView({ from, weekends, projects, today, hol, onOpen, onGo }: Props
 
 function YearView({ from, projects, today, hol, onGo }: Props) {
   // 프로젝트가 걸친 업무일에 점
-  const has = (d: string) => !isOff(d, hol) && projects.some((p) => p.startDate <= d && p.endDate >= d);
+  const has = (d: string) => !isOff(d, hol) && projects.some((p) => p.startDate <= d && barEnd(p) >= d);
   return (
     <div className={c.yr}>
       {Array.from({ length: 12 }, (_, i) => {

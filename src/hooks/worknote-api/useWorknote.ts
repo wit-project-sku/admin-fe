@@ -66,6 +66,14 @@ export const useProjectDetail = (id: number | null) =>
     enabled: id != null,
   });
 
+/** 승인 대기 프로젝트 — 관리자에게만 */
+export const usePendingProjects = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...WN, 'pending'],
+    queryFn: () => data(api.get<WnEnvelope<WnProject[]>>('/projects/pending')),
+    enabled,
+  });
+
 export const useMembers = () =>
   useQuery({
     queryKey: [...WN, 'members'],
@@ -104,6 +112,14 @@ export const useSetStatus = () =>
 export const useSetProgress = () =>
   useWnMutation(({ id, progress }: { id: number; progress: number }) =>
     data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/progress`, { progress })),
+  );
+
+export const useApproveProject = () =>
+  useWnMutation((id: number) => data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/approve`, {})));
+
+export const useRejectProject = () =>
+  useWnMutation(({ id, reason }: { id: number; reason: string }) =>
+    data(api.post<WnEnvelope<WnProject>>(`/projects/${id}/reject`, { reason })),
   );
 
 export const useDeleteProject = () => {

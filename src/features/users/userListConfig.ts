@@ -17,6 +17,7 @@ export const EMPLOYEE_USER_FILTER_TABS: { key: UserFilterTab; label: string }[] 
 );
 
 export const USER_ROLE_LABELS: Record<string, string> = {
+  ROLE_SUPER_ADMIN: '최고관리자',
   ROLE_ADMIN: '관리자',
   ROLE_EMPLOYEE: '팀원',
   ROLE_DEVELOPER: '개발자',

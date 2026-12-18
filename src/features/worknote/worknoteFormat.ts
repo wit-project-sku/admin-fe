@@ -7,7 +7,7 @@ export const STATUS_LABEL: Record<ProjectStatus, string> = {
 };
 export const STATUSES: ProjectStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'DONE'];
 
-export const PRIORITY_LABEL: Record<Priority, string> = { URGENT: '긴급', HIGH: '상', MEDIUM: '중', LOW: '하' };
+export const PRIORITY_LABEL: Record<Priority, string> = { URGENT: '긴급', HIGH: '우선', MEDIUM: '보통', LOW: '여유' };
 export const PRIORITIES: Priority[] = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
 
 export type Tone = 'ok' | 'soon' | 'over' | 'idle' | 'done';
