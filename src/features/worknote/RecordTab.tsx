@@ -16,7 +16,7 @@ import EntryWriter from './EntryWriter';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
 import { dayLabel, fmtMd, todayKst } from './worknoteDates';
-import { Progress, ProgressBar, ProjectTitle, Range, scheduleText } from './worknoteDisplay';
+import { Progress, ProgressBar, ProjectTitle, Range } from './worknoteDisplay';
 import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import r from './RecordTab.module.css';
 import s from './worknote.module.css';
@@ -204,14 +204,17 @@ export default function RecordTab() {
                   {p.mine && approved(p) && p.status !== 'DONE' && <ProgressPicker id={p.id} value={p.progress} />}
                 </div>
                 <div className={r.stat}>
+                  {/* 지연·조기 완료는 제목 옆 라벨로 보인다 — 여기엔 날짜만 */}
                   <span className={r.statL}>
-                    {p.status === 'DONE' ? '완료' : p.delayDays > 0 ? '지연' : '남은 업무일'}
+                    {p.status === 'DONE' ? '완료' : p.delayDays > 0 || p.status === 'ON_HOLD' ? '끝일' : '남은 업무일'}
                   </span>
-                  <b className={`${s.num} ${p.delayDays > 0 || (p.doneDiffDays ?? 0) < 0 ? r.bad : ''}`}>
+                  <b className={s.num}>
                     {p.status === 'DONE'
-                      ? (scheduleText(p)?.text ?? '–')
-                      : p.delayDays > 0
-                        ? `+${p.delayDays}일`
+                      ? p.doneOn
+                        ? fmtMd(p.doneOn)
+                        : '–'
+                      : p.delayDays > 0 || p.status === 'ON_HOLD'
+                        ? fmtMd(p.endDate)
                         : `${p.remainingBusinessDays}일`}
                   </b>
                   <span className={`${s.note} ${s.num}`}>

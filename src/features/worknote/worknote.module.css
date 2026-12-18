@@ -41,6 +41,13 @@
   padding: 0 6px;
   margin-right: 4px;
 }
+/* 제목 뒤 라벨(삭제된 팀원·승인·지연·조기 완료) — 제목과 라벨 사이를 띄운다 */
+.ptitle ~ .delTag,
+.ptitle ~ .dTag,
+.ptitle ~ .chip {
+  margin-left: 8px;
+  margin-right: 0;
+}
 .dur {
   display: inline-block;
   flex: none;
@@ -112,7 +119,7 @@
   color: #15803d;
 }
 
-/* 우선순위 — 제목 앞 작은 글자 칩. 상·중·하는 무채색, 긴급만 빨강 */
+/* 우선순위 — 제목 앞 작은 글자 칩. 우선·보통·여유는 무채색, 긴급만 빨강 */
 .prio {
   display: inline-flex;
   align-items: center;

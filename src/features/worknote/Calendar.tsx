@@ -39,7 +39,7 @@ const range = (a: string, b: string) => {
 
 /**
  * 빗금 구간 — 계획과 실제가 어긋난 날들. 막대 색은 상태 색 그대로 두고 이 구간에만 빗금을 친다.
- * 지연(진행 중·보류): 끝일 다음 날 ~ 오늘 · 늦게 완료: 끝일 다음 날 ~ 완료일 · 일찍 완료: 완료일 다음 날 ~ 끝일
+ * 지연(진행 중만, 보류는 세지 않음): 끝일 다음 날 ~ 오늘 · 늦게 완료: 끝일 다음 날 ~ 완료일 · 일찍 완료: 완료일 다음 날 ~ 끝일
  */
 function hatchOf(p: WnProject): [string, string] | null {
   if (p.status !== 'DONE') return p.delayDays > 0 ? [addDays(p.endDate, 1), todayKst()] : null;

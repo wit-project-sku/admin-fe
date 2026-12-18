@@ -10,7 +10,7 @@ import {
   worknoteErrorMessage,
 } from '../../hooks/worknote-api/useWorknote';
 import { dayLabel, fmtMd } from './worknoteDates';
-import { PriorityChip, Progress, ProgressBar, ProjectTitle, scheduleText } from './worknoteDisplay';
+import { PriorityChip, Progress, ProgressBar, ProjectTitle } from './worknoteDisplay';
 import { groupByDate, STATUS_LABEL } from './worknoteFormat';
 import s from './worknote.module.css';
 
@@ -31,7 +31,6 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
   if (isLoading) return <p className={s.empty}>불러오는 중</p>;
   if (error || !data) return <p className={s.errorBox}>{worknoteErrorMessage(error)}</p>;
   const { project: p, entries, periodChanges = [] } = data;
-  const sched = scheduleText(p);
   const adminDelete = p.canDelete && !p.mine;
 
   const removeProject = async () => {
@@ -122,19 +121,19 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
             <ProgressBar p={p} today={today} />
           </span>
         </div>
-        <div>
-          {p.status === 'DONE' ? '완료' : p.delayDays > 0 ? '지연' : '남은 업무일'}
-          <b
-            className={s.num}
-            style={sched && sched.tone !== 'Early' && sched.tone !== 'On' ? { color: 'var(--red-text)' } : undefined}
-          >
-            {p.status === 'DONE'
-              ? `${p.doneOn ? fmtMd(p.doneOn) + ' · ' : ''}${sched?.text ?? '–'}`
-              : p.delayDays > 0
-                ? `+${p.delayDays}일`
-                : `${p.remainingBusinessDays}일`}
-          </b>
-        </div>
+        {/* 지연·조기 완료는 제목 옆 라벨로 보인다 — 여기엔 날짜만 */}
+        {p.status === 'DONE' ? (
+          <div>
+            완료<b className={s.num}>{p.doneOn ? fmtMd(p.doneOn) : '–'}</b>
+          </div>
+        ) : (
+          p.status === 'IN_PROGRESS' &&
+          p.delayDays === 0 && (
+            <div>
+              남은 업무일<b className={s.num}>{p.remainingBusinessDays}일</b>
+            </div>
+          )
+        )}
         <div>
           업무 기록<b className={s.num}>{entries.length}건</b>
         </div>
