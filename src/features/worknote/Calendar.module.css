@@ -57,29 +57,30 @@
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
+/* 상태 색 = 구글 캘린더 일정 색과 같은 값(업무노트 서버 colorId: 진행 중 9 Blueberry · 보류 6 Tangerine · 완료 10 Basil).
+   구글은 정해진 11색만 받으므로 바꿀 때는 서버 src/calendar/sync.ts 의 STATUS_COLOR 와 같이 바꾼다 */
 .st_IN_PROGRESS {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e40af;
-}
-.st_IN_PROGRESS .fill {
-  background: #2563eb;
+  --st: #3f51b5;
+  background: color-mix(in srgb, var(--st) 10%, #fff);
+  border-color: color-mix(in srgb, var(--st) 35%, #fff);
+  color: color-mix(in srgb, var(--st) 80%, #000);
 }
 .st_ON_HOLD {
-  background: #fff7ed;
-  border-color: #fed7aa;
-  color: #9a3412;
-}
-.st_ON_HOLD .fill {
-  background: #ea580c;
+  --st: #f4511e;
+  background: color-mix(in srgb, var(--st) 10%, #fff);
+  border-color: color-mix(in srgb, var(--st) 35%, #fff);
+  color: color-mix(in srgb, var(--st) 70%, #000);
 }
 .st_DONE {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #166534;
+  --st: #0b8043;
+  background: color-mix(in srgb, var(--st) 10%, #fff);
+  border-color: color-mix(in srgb, var(--st) 35%, #fff);
+  color: color-mix(in srgb, var(--st) 85%, #000);
 }
+.st_IN_PROGRESS .fill,
+.st_ON_HOLD .fill,
 .st_DONE .fill {
-  background: #16a34a;
+  background: var(--st);
 }
 .bar:hover {
   filter: brightness(0.97);

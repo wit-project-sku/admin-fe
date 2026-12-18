@@ -168,7 +168,7 @@
   background: #c2c7cf;
 }
 .pbar_done {
-  background: #16a34a;
+  background: #0b8043;
 }
 
 /* 상태 버튼 — 진행 중 파랑 · 보류 주황 · 완료 초록 */
@@ -201,31 +201,27 @@
   height: 8px;
   border-radius: 50%;
 }
-.st_IN_PROGRESS i {
-  background: #2563eb;
+/* 상태 필터 = 달력 막대 · 구글 캘린더 일정과 같은 색(Calendar.module.css .st_*) */
+.st_IN_PROGRESS {
+  --st: #3f51b5;
 }
-.st_ON_HOLD i {
-  background: #ea580c;
+.st_ON_HOLD {
+  --st: #f4511e;
 }
+.st_DONE {
+  --st: #0b8043;
+}
+.st_IN_PROGRESS i,
+.st_ON_HOLD i,
 .st_DONE i {
-  background: #16a34a;
+  background: var(--st);
 }
-.stOn.st_IN_PROGRESS {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
-  font-weight: 500;
-}
-.stOn.st_ON_HOLD {
-  background: #fff7ed;
-  border-color: #fdba74;
-  color: #c2410c;
-  font-weight: 500;
-}
+.stOn.st_IN_PROGRESS,
+.stOn.st_ON_HOLD,
 .stOn.st_DONE {
-  background: #f0fdf4;
-  border-color: #86efac;
-  color: #15803d;
+  background: color-mix(in srgb, var(--st) 8%, #fff);
+  border-color: color-mix(in srgb, var(--st) 45%, #fff);
+  color: color-mix(in srgb, var(--st) 80%, #000);
   font-weight: 500;
 }
 

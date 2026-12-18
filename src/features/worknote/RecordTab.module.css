@@ -226,14 +226,15 @@
   border-radius: 50%;
   margin-right: 8px;
 }
+/* 상태 점 = 달력 막대 · 구글 캘린더 일정과 같은 색 */
 .gd_IN_PROGRESS {
-  background: #2563eb;
+  background: #3f51b5;
 }
 .gd_ON_HOLD {
-  background: #ea580c;
+  background: #f4511e;
 }
 .gd_DONE {
-  background: #16a34a;
+  background: #0b8043;
 }
 .cnt {
   display: inline-flex;
