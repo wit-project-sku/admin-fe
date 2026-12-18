@@ -16,7 +16,7 @@ export type WnProject = {
   rejectReason: string | null;
   /** 내가 기간을 바꿀 수 있는지 — 승인 전에는 담당자, 승인 뒤에는 최고관리자만 */
   canEditPeriod: boolean;
-  /** 지연 업무일 — 끝일이 지났는데 완료가 아니면 끝일 다음 날부터 오늘까지(보류 포함). 아니면 0 */
+  /** 지연 업무일 — 진행 중인데 끝일이 지났으면 끝일 다음 날부터 오늘까지(보류·완료는 0) */
   delayDays: number;
   /** 완료한 날(완료 상태일 때만) */
   doneOn: string | null;
