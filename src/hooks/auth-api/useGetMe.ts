@@ -26,8 +26,9 @@ export const isStaffRole = (role: string | null | undefined): boolean =>
 export const canManageAllUsers = (role: string | null | undefined): boolean =>
   role === ROLE_SUPER_ADMIN || role === ROLE_ADMIN || role === ROLE_DEVELOPER;
 
-/** 업무노트 관리자(승인·팀원 계정) — 최고관리자·관리자·개발자 */
-export const isWorknoteManager = canManageAllUsers;
+/** 업무노트 승인 권한(승인 대기 처리·만들면 바로 승인) — 최고관리자·관리자. 개발자는 팀원 계정 탭만(canManageAllUsers) */
+export const isWorknoteManager = (role: string | null | undefined): boolean =>
+  role === ROLE_SUPER_ADMIN || role === ROLE_ADMIN;
 
 export type MeUser = {
   userId: number;
