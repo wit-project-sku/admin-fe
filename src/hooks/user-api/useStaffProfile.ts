@@ -48,6 +48,7 @@ export type StaffProfile = {
 
 export type StaffProfileSummary = {
   userId: number;
+  name: string;
   employeeNo: string | null;
   position: string | null;
   joinedOn: string | null;

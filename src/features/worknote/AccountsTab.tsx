@@ -8,7 +8,6 @@ import { useStaffProfileSummaries } from '../../hooks/user-api/useStaffProfile';
 import StaffProfilePanel from './StaffProfilePanel';
 import { dotDate } from './staffProfileFormat';
 import AccountFormModal from './AccountFormModal';
-import ProfileState from './ProfileState';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import { Avatar } from './worknoteDisplay';
 import a from './AccountsTab.module.css';
@@ -100,9 +99,7 @@ export default function AccountsTab() {
             <th style={{ width: 200 }}>이름</th>
             <th style={{ width: 160 }}>아이디</th>
             <th style={{ width: 100 }}>권한</th>
-            <th style={{ width: 110 }}>직위</th>
-            <th style={{ width: 110 }}>입사일</th>
-            <th>신상 정보</th>
+            <th>입사일</th>
             <th style={{ width: 110 }}>상태</th>
             <th style={{ width: 200 }} />
           </tr>
@@ -130,9 +127,7 @@ export default function AccountsTab() {
                   {u.role === ROLE_SUPER_ADMIN ? '최고관리자' : u.role === 'ROLE_ADMIN' ? '관리자' : '팀원'}
                 </span>
               </td>
-              <td>{info.get(u.userId)?.position ?? '—'}</td>
               <td className={s.num}>{dotDate(info.get(u.userId)?.joinedOn) ?? '—'}</td>
-              <td>{info.get(u.userId) && <ProfileState info={info.get(u.userId)!} />}</td>
               <td>
                 <span className={u.isActive ? a.stOn : a.stOff}>{u.isActive ? '사용 중' : '사용 안 함'}</span>
               </td>
@@ -177,7 +172,7 @@ export default function AccountsTab() {
           ))}
           {!isLoading && list.length === 0 && (
             <tr>
-              <td colSpan={8} className={s.note}>
+              <td colSpan={6} className={s.note}>
                 {q ? '찾은 계정이 없습니다' : '계정이 없습니다'}
               </td>
             </tr>

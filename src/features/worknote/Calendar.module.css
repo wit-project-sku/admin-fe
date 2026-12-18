@@ -331,18 +331,28 @@
   background: #fff;
 }
 
-/* 지연 — 끝일 다음 날부터 오늘까지, 빨간 빗금 */
-.over {
-  background: repeating-linear-gradient(-45deg, #fef2f2 0 6px, #fee2e2 6px 12px);
-  border-color: #fca5a5;
-  color: #b91c1c;
+/* 빗금 구간 — 막대 색(상태 색)은 그대로, 계획과 어긋난 날에만 빗금. 지연은 빨강 글자, 조기 완료는 초록 글자 */
+.hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    color-mix(in srgb, currentColor 22%, transparent) 4px 6px
+  );
 }
-.over .overT {
+.hatchT {
   margin-left: auto;
-}
-.overT {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  background: #fff;
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.hatchDelay,
+.hatchLate {
+  color: #b91c1c;
+}
+.hatchEarly {
+  color: #15803d;
 }

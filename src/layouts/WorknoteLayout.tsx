@@ -5,8 +5,8 @@ import { usePendingProjects } from '../hooks/worknote-api/useWorknote';
 import LogoutButton from '../components/common/LogoutButton';
 import { getRoleLabel } from '../utils/roleAccess';
 import AppSwitch from '../features/worknote/AppSwitch';
-import { BANNER_H, ProfileBanner } from '../features/worknote/ProfileState';
-import { useMyProfile } from '../hooks/user-api/useStaffProfile';
+import { BANNER_H, ProfileBanner, TeamProfileBanner } from '../features/worknote/ProfileState';
+import { useMyProfile, useStaffProfileSummaries } from '../hooks/user-api/useStaffProfile';
 import type { CSSProperties } from 'react';
 import styles from './WorknoteLayout.module.css';
 
@@ -22,8 +22,12 @@ export default function WorknoteLayout() {
   const name = me?.name || me?.username || '';
   const full = pathname.startsWith('/worknote/record');
   const prof = useMyProfile().data;
-  const banner = !!prof && !prof.filled && pathname !== '/worknote/me';
-  const pending = usePendingProjects(isWorknoteManager(me?.role)).data?.length ?? 0;
+  const manager = isWorknoteManager(me?.role);
+  const mine = !!prof && !prof.filled && pathname !== '/worknote/me';
+  // 관리자·최고관리자 — 신상 정보를 다 적지 않은 팀원(본인 띠가 먼저)
+  const team = (useStaffProfileSummaries(manager).data ?? []).filter((x) => !x.filled && x.userId !== me?.userId);
+  const banner = mine || team.length > 0;
+  const pending = usePendingProjects(manager).data?.length ?? 0;
 
   return (
     <div className={styles.root} style={{ '--banner-h': `${banner ? BANNER_H : 0}px` } as CSSProperties}>
@@ -77,7 +81,7 @@ export default function WorknoteLayout() {
             </NavLink>
           )}
         </nav>
-        {banner && <ProfileBanner me={prof} />}
+        {mine && prof ? <ProfileBanner me={prof} /> : team.length > 0 && <TeamProfileBanner list={team} />}
       </div>
       <main className={full ? styles.mainFull : styles.main}>
         <Outlet />

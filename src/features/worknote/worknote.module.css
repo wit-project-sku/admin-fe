@@ -112,7 +112,7 @@
   color: #15803d;
 }
 
-/* 우선순위 — 제목 앞 작은 글자 칩. 긴급만 색을 채운다 */
+/* 우선순위 — 제목 앞 작은 글자 칩. 상·중·하는 무채색, 긴급만 빨강 */
 .prio {
   display: inline-flex;
   align-items: center;
@@ -133,13 +133,6 @@
   background: #dc2626;
   border-color: #dc2626;
   color: #fff;
-}
-.prio_HIGH {
-  border-color: #fca5a5;
-  color: #b91c1c;
-}
-.prio_LOW {
-  color: var(--text-muted);
 }
 
 /* 진행 막대 + 일정 경과선 */

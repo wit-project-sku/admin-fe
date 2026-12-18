@@ -10,7 +10,8 @@ import s from './worknote.module.css';
 
 // admin-be SignUpRequest 와 같은 규칙
 const NAME = /^[A-Za-z가-힣0-9 ]{2,20}$/;
-const USERNAME = /^[A-Za-z0-9]{4,20}$/;
+/** 아이디 = 사번(숫자만) */
+const USERNAME = /^\d{1,20}$/;
 const PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*?&])[A-Za-z\d$@!%*?&]{8,20}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -40,7 +41,7 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
 
   const save = async () => {
     if (!NAME.test(name.trim())) return setErr('이름은 2~20자, 한글 · 영문 · 숫자로 적어 주세요');
-    if (!user && !USERNAME.test(username)) return setErr('아이디는 영문 · 숫자 4~20자입니다');
+    if (!user && !USERNAME.test(username)) return setErr('아이디는 사번(숫자)만 적습니다');
     if (!user && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
     if (!PHONE_DIGITS.test(phone)) return setErr("전화번호는 '-' 없이 숫자만 입력해 주세요");
@@ -89,7 +90,7 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
           placeholder='예: 홍길동'
           onChange={(e) => setName(e.target.value)}
         />
-        <span className={s.fL}>아이디</span>
+        <span className={s.fL}>아이디(사번)</span>
         {user ? (
           <div className={s.fFixed}>
             <span className={s.mono}>{user.username}</span>
@@ -99,9 +100,10 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
           <input
             className={`${s.input} ${s.mono}`}
             value={username}
-            placeholder='영문 · 숫자 4~20자'
+            placeholder='사번 — 숫자만'
+            inputMode='numeric'
             autoComplete='off'
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => setUsername(e.target.value.replace(/\D/g, ''))}
           />
         )}
         {!user && (
