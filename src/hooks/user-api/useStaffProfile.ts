@@ -7,6 +7,8 @@ export type StaffEducation = {
   school: string | null;
   period: string | null;
   major: string | null;
+  /** 학과(예: 전자공학과) — 전공과 따로 */
+  department: string | null;
 };
 export type StaffCareer = { company: string | null; period: string | null; duty: string | null };
 

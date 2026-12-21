@@ -3,9 +3,10 @@ import { Plus, X } from 'lucide-react';
 import type { MyProfileBody, StaffCareer, StaffEducation, StaffProfile } from '../../hooks/user-api/useStaffProfile';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import { normalizePhone, phoneDigits } from '@/utils/normalizePhone';
-import { DEGREES, dotDate } from './staffProfileFormat';
+import { DEGREES, dotDate, periodText } from './staffProfileFormat';
 import m from './MyPage.module.css';
 import s from './worknote.module.css';
+import PeriodInput, { periodIncomplete } from './PeriodInput';
 
 type Section = 'basic' | 'skills' | 'edu' | 'career' | 'lang';
 
@@ -69,8 +70,9 @@ export function ProfileSections({ p }: { p: StaffProfile }) {
               <tr>
                 <th style={{ width: 80 }}>구분</th>
                 <th>학교</th>
-                <th style={{ width: 200 }}>기간</th>
+                <th style={{ width: 180 }}>기간</th>
                 <th>전공</th>
+                <th>학과</th>
               </tr>
             </thead>
             <tbody>
@@ -78,8 +80,9 @@ export function ProfileSections({ p }: { p: StaffProfile }) {
                 <tr key={i}>
                   <td>{e.degree && <span className={m.deg}>{e.degree}</span>}</td>
                   <td>{e.school}</td>
-                  <td className={s.num}>{e.period}</td>
+                  <td className={s.num}>{periodText(e.period)}</td>
                   <td>{e.major}</td>
+                  <td>{e.department}</td>
                 </tr>
               ))}
             </tbody>
@@ -109,7 +112,7 @@ export function ProfileSections({ p }: { p: StaffProfile }) {
               {p.careers.map((c, i) => (
                 <tr key={i}>
                   <td>{c.company}</td>
-                  <td className={s.num}>{c.period}</td>
+                  <td className={s.num}>{periodText(c.period)}</td>
                   <td>{c.duty}</td>
                 </tr>
               ))}
@@ -347,35 +350,46 @@ function TextForm(props: FormProps & { title: string; field: 'skills' | 'languag
   );
 }
 
-/** 학교·기간·전공(회사·기간·업무)이 모두 비면 빈 줄 — 저장하지 않는다(서버도 버린다) */
+/** 학교·기간·전공·학과(회사·기간·업무)가 모두 비면 빈 줄 — 저장하지 않는다(서버도 버린다) */
 const filledRow = (...v: (string | null)[]) => v.some((x) => x && x.trim());
 
-const emptyEdu = (): StaffEducation => ({ degree: '학사', school: '', period: '', major: '' });
+const emptyEdu = (): StaffEducation => ({ degree: '학사', school: '', period: '', major: '', department: '' });
 const emptyCareer = (): StaffCareer => ({ company: '', period: '', duty: '' });
 
 function EduForm({ p, onDone }: FormProps) {
   const { save, busy, err } = useSave(onDone);
+  const [periodErr, setPeriodErr] = useState('');
   const [rows, setRows] = useState<StaffEducation[]>(p.educations.length ? p.educations : [emptyEdu()]);
-  const upd = (i: number, k: keyof StaffEducation, val: string) =>
+  const upd = (i: number, k: keyof StaffEducation, val: string) => {
+    setPeriodErr('');
     setRows(rows.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
+  };
   return (
     <EditSec
       title='학력'
       onCancel={onDone}
-      onSave={() => save({ educations: rows.filter((r) => filledRow(r.school, r.period, r.major)) })}
+      onSave={() =>
+        rows.some((r) => periodIncomplete(r.period))
+          ? setPeriodErr('기간의 연·월을 모두 골라 주세요')
+          : save({ educations: rows.filter((r) => filledRow(r.school, r.period, r.major, r.department)) })
+      }
       busy={busy}
-      err={err}
+      err={periodErr || err}
     >
       <div className={`${m.colh} ${m.eduCols}`}>
         <span>구분</span>
         <span>학교</span>
-        <span>기간</span>
         <span>전공</span>
+        <span>학과</span>
         <span />
       </div>
       {rows.map((r, i) => (
-        <div key={i} className={`${m.erow} ${m.eduCols}`}>
-          <select className={s.input} value={r.degree ?? ''} onChange={(e) => upd(i, 'degree', e.target.value)}>
+        <div key={i} className={`${m.erow} ${m.eduCols} ${m.eduRow}`}>
+          <select
+            className={`${s.input} ${m.degSel}`}
+            value={r.degree ?? ''}
+            onChange={(e) => upd(i, 'degree', e.target.value)}
+          >
             {DEGREES.map((d) => (
               <option key={d}>{d}</option>
             ))}
@@ -389,19 +403,23 @@ function EduForm({ p, onDone }: FormProps) {
           />
           <input
             className={s.input}
-            placeholder='2012.03 – 2018.02'
-            maxLength={50}
-            value={r.period ?? ''}
-            onChange={(e) => upd(i, 'period', e.target.value)}
-          />
-          <input
-            className={s.input}
-            placeholder='전공'
+            placeholder='예: 전자공학'
             maxLength={100}
             value={r.major ?? ''}
             onChange={(e) => upd(i, 'major', e.target.value)}
           />
+          <input
+            className={s.input}
+            placeholder='예: 전자공학과'
+            maxLength={100}
+            value={r.department ?? ''}
+            onChange={(e) => upd(i, 'department', e.target.value)}
+          />
           <RemoveBtn onClick={() => setRows(rows.filter((_, j) => j !== i))} />
+          <div className={`${m.periodLine} ${m.eduPeriod}`}>
+            <span>기간</span>
+            <PeriodInput value={r.period} onChange={(v) => upd(i, 'period', v)} />
+          </div>
         </div>
       ))}
       {rows.length < 10 && <AddBtn label='학력 추가' onClick={() => setRows([...rows, emptyEdu()])} />}
@@ -411,10 +429,13 @@ function EduForm({ p, onDone }: FormProps) {
 
 function CareerForm({ p, onDone }: FormProps) {
   const { save, busy, err } = useSave(onDone);
+  const [periodErr, setPeriodErr] = useState('');
   const [rows, setRows] = useState<StaffCareer[]>(p.careers.length ? p.careers : [emptyCareer()]);
   const [none, setNone] = useState(p.careersNone && p.careers.length === 0);
-  const upd = (i: number, k: keyof StaffCareer, val: string) =>
+  const upd = (i: number, k: keyof StaffCareer, val: string) => {
+    setPeriodErr('');
     setRows(rows.map((r, j) => (j === i ? { ...r, [k]: val } : r)));
+  };
   return (
     <EditSec
       title='경력'
@@ -422,14 +443,16 @@ function CareerForm({ p, onDone }: FormProps) {
       check={<NoneCheck label='해당 없음' checked={none} onChange={setNone} />}
       onCancel={onDone}
       onSave={() =>
-        save(
-          none
-            ? { careers: [], careersNone: true }
-            : { careers: rows.filter((r) => filledRow(r.company, r.period, r.duty)), careersNone: false },
-        )
+        !none && rows.some((r) => periodIncomplete(r.period))
+          ? setPeriodErr('기간의 연·월을 모두 골라 주세요')
+          : save(
+              none
+                ? { careers: [], careersNone: true }
+                : { careers: rows.filter((r) => filledRow(r.company, r.period, r.duty)), careersNone: false },
+            )
       }
       busy={busy}
-      err={err}
+      err={periodErr || err}
     >
       {none ? (
         <p className={m.empty}>첫 직장이면 이대로 저장하세요</p>
@@ -437,12 +460,11 @@ function CareerForm({ p, onDone }: FormProps) {
         <>
           <div className={`${m.colh} ${m.careerCols}`}>
             <span>회사</span>
-            <span>기간</span>
             <span>업무</span>
             <span />
           </div>
           {rows.map((r, i) => (
-            <div key={i} className={`${m.erow} ${m.careerCols}`}>
+            <div key={i} className={`${m.erow} ${m.careerCols} ${m.eduRow}`}>
               <input
                 className={s.input}
                 placeholder='회사'
@@ -452,19 +474,16 @@ function CareerForm({ p, onDone }: FormProps) {
               />
               <input
                 className={s.input}
-                placeholder='2024.03 – 현재'
-                maxLength={50}
-                value={r.period ?? ''}
-                onChange={(e) => upd(i, 'period', e.target.value)}
-              />
-              <input
-                className={s.input}
-                placeholder='업무'
+                placeholder='맡은 업무'
                 maxLength={200}
                 value={r.duty ?? ''}
                 onChange={(e) => upd(i, 'duty', e.target.value)}
               />
               <RemoveBtn onClick={() => setRows(rows.filter((_, j) => j !== i))} />
+              <div className={`${m.periodLine} ${m.careerPeriod}`}>
+                <span>기간</span>
+                <PeriodInput value={r.period} onChange={(v) => upd(i, 'period', v)} />
+              </div>
             </div>
           ))}
           {rows.length < 20 && <AddBtn label='경력 추가' onClick={() => setRows([...rows, emptyCareer()])} />}
