@@ -49,7 +49,7 @@ export function UserManageTable({ loading, error, rows, onEdit, onDelete, onStat
         <thead className={shared.thead}>
           <tr>
             <th className={shared.th}>ID</th>
-            <th className={shared.th}>아이디</th>
+            <th className={shared.th}>사번</th>
             <th className={shared.th}>이름</th>
             <th className={shared.th}>이메일</th>
             <th className={shared.th}>전화번호</th>

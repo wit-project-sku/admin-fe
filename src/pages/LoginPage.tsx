@@ -5,7 +5,7 @@ import { useLogin } from '../hooks/auth-api/useLogin';
 import styles from './LoginPage.module.css';
 
 /**
- * 응답을 못 받은 실패(CORS 차단·서버 꺼짐·네트워크)를 '아이디·비밀번호 틀림'으로 보이지 않게 가른다.
+ * 응답을 못 받은 실패(CORS 차단·서버 꺼짐·네트워크)를 '사번·비밀번호 틀림'으로 보이지 않게 가른다.
  * 브라우저는 CORS 차단 이유를 스크립트에 알려 주지 않아 응답 없는 실패로만 보인다.
  */
 function loginErrorMessage(err: unknown): string {
@@ -18,7 +18,7 @@ function loginErrorMessage(err: unknown): string {
   const { status, data } = err.response;
   const message = (data as { message?: string } | undefined)?.message;
   if (status >= 500) return `서버 오류로 로그인하지 못했습니다. (${status})`;
-  return message || '아이디 또는 비밀번호를 확인해 주세요.';
+  return message || '사번 또는 비밀번호를 확인해 주세요.';
 }
 
 export default function LoginPage() {
@@ -62,7 +62,7 @@ export default function LoginPage() {
           {error && <div className={styles.errorBox}>{error}</div>}
 
           <div className={styles.field}>
-            <label className={styles.label}>아이디</label>
+            <label className={styles.label}>사번</label>
             <div className={styles.inputWrap}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -70,7 +70,7 @@ export default function LoginPage() {
               </svg>
               <input
                 type="text"
-                placeholder="관리자 아이디"
+                placeholder="사번"
                 className={styles.input}
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}

@@ -51,7 +51,7 @@ export default function MyPage() {
           <dl className={m.kv}>
             <dt>입사일</dt>
             <dd className={s.num}>{dotDate(p.joinedOn) ?? '—'}</dd>
-            <dt>아이디</dt>
+            <dt>사번</dt>
             <dd>{p.username}</dd>
           </dl>
           <p className={m.hint}>직위 · 입사일은 관리자가 입력합니다</p>
