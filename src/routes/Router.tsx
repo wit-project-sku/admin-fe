@@ -161,7 +161,7 @@ export default function AppRouter() {
                 </AccountsGuard>
               }
             />
-            <Route path="*" element={<Navigate to="projects" replace />} />
+            <Route path="*" element={<Navigate to="/worknote/projects" replace />} />
           </Route>
           <Route
             path="/admin/login"

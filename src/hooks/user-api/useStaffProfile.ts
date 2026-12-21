@@ -44,6 +44,10 @@ export type StaffProfile = {
   profileDueOn: string;
   /** 남은 날수 — 음수면 지난 날수 */
   profileDaysLeft: number;
+  /** 마지막으로 팀원 정보를 고친 사람(본인 또는 관리자) — 기록 전이면 null */
+  lastEditedByName: string | null;
+  /** 그 시각(KST, yyyy-MM-ddTHH:mm:ss) */
+  lastEditedAt: string | null;
 };
 
 export type StaffProfileSummary = {
@@ -119,6 +123,19 @@ export const useStaffProfile = (userId: number | null) =>
     queryFn: () => APIService.private.get<Envelope<StaffProfile>>(`/users/${userId}/profile`).then(unwrap),
     enabled: userId != null,
   });
+
+/** 관리자가 팀원 정보(본인 입력 칸)를 고친다 — 몸통은 마이페이지와 같다 */
+export const useUpdateStaffProfile = (userId: number) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MyProfileBody) =>
+      APIService.private.patch<Envelope<StaffProfile>>(`/users/${userId}/profile`, body).then(unwrap),
+    onSuccess: (p) => {
+      qc.setQueryData([...KEY, 'user', userId], p);
+      void qc.invalidateQueries({ queryKey: KEY });
+    },
+  });
+};
 
 export const useUpdateStaffHr = () => {
   const qc = useQueryClient();
