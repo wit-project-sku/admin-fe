@@ -24,7 +24,7 @@ export default function LoginPage() {
         : err instanceof Error
           ? err.message
           : undefined;
-      setError(msg || '사번 또는 비밀번호를 확인해 주세요.');
+      setError(msg || '아이디(사번) 또는 비밀번호를 확인해 주세요.');
     }
   };
 
@@ -50,7 +50,7 @@ export default function LoginPage() {
           {error && <div className={styles.errorBox}>{error}</div>}
 
           <div className={styles.field}>
-            <label className={styles.label}>사번</label>
+            <label className={styles.label}>아이디(사번)</label>
             <div className={styles.inputWrap}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -58,7 +58,7 @@ export default function LoginPage() {
               </svg>
               <input
                 type="text"
-                placeholder="사번"
+                placeholder="아이디(사번)"
                 className={styles.input}
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}

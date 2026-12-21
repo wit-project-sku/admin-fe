@@ -43,7 +43,7 @@ function extractApiErrorMessage(err: unknown): string | null {
 
 function validateForm(form: UserFormState, mode: 'create' | 'edit'): FieldErrors {
   const e: FieldErrors = {};
-  if (!form.username.trim()) e.username = '사번을 입력해 주세요.';
+  if (!form.username.trim()) e.username = '아이디(사번)을 입력해 주세요.';
   if (mode === 'create' && !form.password.trim()) e.password = '비밀번호를 입력해 주세요.';
   if (mode === 'create' && form.password.trim() && form.password.trim().length < 6)
     e.password = '비밀번호는 최소 6자 이상이어야 합니다.';
@@ -210,7 +210,7 @@ export default function UserManageModal({ open, mode, user, onClose, onSuccess }
           <form style={{ display: 'contents' }} onSubmit={handleSubmit}>
             <div className={styles.body}>
               <InputField
-                label="사번 (로그인에 사용)"
+                label="아이디(사번)"
                 required
                 error={fieldErrors.username}
                 placeholder="영문, 숫자 조합"

@@ -86,7 +86,7 @@ export default function AccountsTab() {
         </div>
         <input
           className={`${s.input} ${a.search}`}
-          placeholder='이름, 사번으로 검색'
+          placeholder='이름, 아이디(사번)으로 검색'
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -97,7 +97,7 @@ export default function AccountsTab() {
         <thead>
           <tr>
             <th style={{ width: 200 }}>이름</th>
-            <th style={{ width: 160 }}>사번</th>
+            <th style={{ width: 160 }}>아이디(사번)</th>
             <th style={{ width: 100 }}>권한</th>
             <th>입사일</th>
             <th style={{ width: 110 }}>상태</th>

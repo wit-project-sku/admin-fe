@@ -10,7 +10,7 @@ import s from './worknote.module.css';
 
 // admin-be SignUpRequest 와 같은 규칙
 const NAME = /^[A-Za-z가-힣0-9 ]{2,20}$/;
-/** 사번 = 로그인(영문·숫자·한글, 특수문자·띄어쓰기 없이) */
+/** 아이디(사번) = 로그인(영문·숫자·한글, 특수문자·띄어쓰기 없이) */
 const USERNAME = /^[A-Za-z0-9가-힣]{1,20}$/;
 const NOT_ID = /[^A-Za-z0-9가-힣]/g;
 const PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*?&])[A-Za-z\d$@!%*?&]{8,20}$/;
@@ -24,7 +24,7 @@ type Props = {
   onCreated?: () => void;
 };
 
-/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 사번은 바꿀 수 없고,
+/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 아이디(사번)은 바꿀 수 없고,
  * 비밀번호는 만들 때만 정한다(그 뒤에는 본인만 마이페이지에서 바꾼다). */
 export default function AccountFormModal({ user, meId, onClose, onCreated }: Props) {
   const qc = useQueryClient();
@@ -42,7 +42,7 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
 
   const save = async () => {
     if (!NAME.test(name.trim())) return setErr('이름은 2~20자, 한글 · 영문 · 숫자로 적어 주세요');
-    if (!user && !USERNAME.test(username)) return setErr('사번은 특수문자·띄어쓰기 없이 적습니다');
+    if (!user && !USERNAME.test(username)) return setErr('아이디(사번)은 특수문자·띄어쓰기 없이 적습니다');
     if (!user && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
     if (!PHONE_DIGITS.test(phone)) return setErr("전화번호는 '-' 없이 숫자만 입력해 주세요");
@@ -91,17 +91,17 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
           placeholder='예: 홍길동'
           onChange={(e) => setName(e.target.value)}
         />
-        <span className={s.fL}>사번</span>
+        <span className={s.fL}>아이디(사번)</span>
         {user ? (
           <div className={s.fFixed}>
             <span className={s.mono}>{user.username}</span>
-            <span className={s.note}>사번은 바꿀 수 없습니다</span>
+            <span className={s.note}>아이디(사번)은 바꿀 수 없습니다</span>
           </div>
         ) : (
           <input
             className={`${s.input} ${s.mono}`}
             value={username}
-            placeholder='사번 — 특수문자 없이'
+            placeholder='아이디(사번) — 특수문자 없이'
             autoComplete='off'
             onChange={(e) => setUsername(e.target.value.replace(NOT_ID, ''))}
           />
