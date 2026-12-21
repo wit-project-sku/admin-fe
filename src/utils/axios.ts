@@ -18,6 +18,7 @@ const REQUEST_TIMEOUT = 30000;
  */
 const UPLOAD_TIMEOUT = 120000;
 const REFRESH_ENDPOINT = '/auths/refresh';
+const LOGOUT_ENDPOINT = '/auths/logout';
 
 /** FormData(=파일 업로드)면 타임아웃을 늘린다. 업로드 훅이 15곳이라 인스턴스에서 한 번에 건다. */
 const withUploadTimeout = (instance: AxiosInstance): AxiosInstance => {
@@ -85,10 +86,24 @@ const forceLogout = () => {
 
 export const extractTokenFromRefreshBody = (raw: unknown) => parseAuthSessionResponse(raw)?.accessToken ?? null;
 
-/** Calls `/auths/refresh` and stores renewed session tokens. Shared by 401 interceptor and app bootstrap. */
+/**
+ * 브라우저 안에서 갱신을 한 번에 하나만 한다(탭이 여럿이어도). 같은 refresh 토큰을 두 탭이 함께 보내면 하나는 서버에서 '이미 쓴 토큰'이 되기
+ * 때문이다. Web Locks 가 없는 브라우저는 탭 안에서만 막는다(`isRefreshing`).
+ */
+const withRefreshLock = <T>(task: () => Promise<T>): Promise<T> =>
+  typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('admin-auth-refresh', task)
+    : task();
+
+/**
+ * `/auths/refresh` 로 토큰을 새로 받아 저장한다. 401 처리와 첫 화면 부트스트랩이 함께 쓴다.
+ *
+ * 서버는 갱신할 때마다 refresh 토큰도 바꾸고(RTR) 미사용 기한을 다시 늘린다. 그래서 잠금을 잡은 뒤 저장소를 다시 읽어, 다른 탭이 이미
+ * 갱신했으면 서버를 부르지 않고 그 토큰을 쓴다.
+ */
 export async function performTokenRefresh(): Promise<string> {
-  const refreshToken = authStoreApi.getRefreshToken();
-  if (!refreshToken) {
+  const startedWith = authStoreApi.getRefreshToken();
+  if (!startedWith) {
     throw new Error('리프레시 토큰이 없습니다.');
   }
 
@@ -100,20 +115,47 @@ export async function performTokenRefresh(): Promise<string> {
   }
 
   isRefreshing = true;
-
   try {
-    const res = await publicApi.post(REFRESH_ENDPOINT, { refreshToken });
-    const session = parseAuthSessionResponse(res.data);
+    return await withRefreshLock(async () => {
+      authStoreApi.syncFromStorage();
+      const refreshToken = authStoreApi.getRefreshToken();
+      const accessToken = authStoreApi.getAccessToken();
+      if (!refreshToken) {
+        throw new Error('리프레시 토큰이 없습니다.');
+      }
+      if (refreshToken !== startedWith && accessToken && !isAccessTokenExpired(accessToken)) {
+        onRefreshed(accessToken);
+        return accessToken;
+      }
 
-    if (!session?.accessToken) {
-      throw new Error('리프레시 응답에 토큰이 없습니다.');
-    }
-
-    authStoreApi.refreshAccessToken(session.accessToken, session.refreshToken, session.username);
-    onRefreshed(session.accessToken);
-    return session.accessToken;
+      const res = await publicApi.post(REFRESH_ENDPOINT, { refreshToken });
+      const session = parseAuthSessionResponse(res.data);
+      if (!session?.accessToken) {
+        throw new Error('리프레시 응답에 토큰이 없습니다.');
+      }
+      authStoreApi.refreshAccessToken(session.accessToken, session.refreshToken, session.username);
+      onRefreshed(session.accessToken);
+      return session.accessToken;
+    });
   } finally {
     isRefreshing = false;
+  }
+}
+
+/**
+ * 서버에 이 브라우저의 로그아웃을 알린다(그 브라우저의 로그인만 끊긴다). 실패해도 화면 로그아웃은 그대로 진행한다 —
+ * 토큰은 이 브라우저에서 지워지므로 아무도 다시 쓸 수 없다.
+ */
+export async function logoutFromServer(): Promise<void> {
+  const accessToken = authStoreApi.getAccessToken();
+  if (!accessToken || isAccessTokenExpired(accessToken, 0)) return;
+  try {
+    await publicApi.post(LOGOUT_ENDPOINT, null, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      timeout: 5000,
+    });
+  } catch {
+    // 화면 로그아웃을 막지 않는다
   }
 }
 
