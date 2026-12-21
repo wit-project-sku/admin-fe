@@ -25,7 +25,7 @@ export default function StaffProfilePanel({ userId, onClose }: { userId: number;
               <Avatar name={d.name} />
               <div>
                 <h2 className={p.name}>{d.name}</h2>
-                <span className={s.note}>{d.username}</span>
+                <span className={s.note}>아이디(사번) {d.username}</span>
               </div>
             </div>
             <button type='button' className={`${s.btn} ${s.ghost}`} onClick={onClose} title='닫기'>

@@ -54,7 +54,7 @@ export default function UserManagePage() {
             </svg>
             <input
               type="text"
-              placeholder="사번 또는 이름 검색..."
+              placeholder="아이디(사번) 또는 이름 검색..."
               value={list.search}
               onChange={(e) => list.setSearch(e.target.value)}
             />
@@ -120,7 +120,7 @@ export default function UserManagePage() {
           detailRow
             ? [
                 { label: 'ID', value: detailRow.userId },
-                { label: '사번', value: detailRow.username },
+                { label: '아이디(사번)', value: detailRow.username },
                 { label: '이름', value: detailRow.name },
                 { label: '역할', value: USER_ROLE_LABELS[detailRow.role] ?? detailRow.role },
                 { label: '상태', value: detailRow.isActive ? '활성' : '비활성' },
