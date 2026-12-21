@@ -44,7 +44,8 @@ export default function AccountsTab() {
   const list = emp
     .filter((u) => tab === '전체' || (tab === '사용 중') === u.isActive)
     .filter((u) => !q || norm(u.name + u.username).includes(norm(q)))
-    .sort((x, y) => Number(y.isActive) - Number(x.isActive) || rank(x) - rank(y) || x.name.localeCompare(y.name, 'ko'));
+    // 최고관리자는 언제나 맨 위(사용 안 함이어도) → 사용 중 → 이름순
+    .sort((x, y) => rank(x) - rank(y) || Number(y.isActive) - Number(x.isActive) || x.name.localeCompare(y.name, 'ko'));
 
   // 고친 뒤에도 최신 목록 값으로 창을 그린다
   const openUser = emp.find((u) => u.userId === open);
