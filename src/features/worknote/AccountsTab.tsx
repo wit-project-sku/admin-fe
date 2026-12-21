@@ -184,6 +184,7 @@ export default function AccountsTab() {
         <AccountFormModal
           user={form.user}
           meId={me?.userId}
+          canEditUsername={me?.role === ROLE_SUPER_ADMIN}
           onClose={() => setForm(null)}
           onCreated={() => setTab('사용 중')}
         />
