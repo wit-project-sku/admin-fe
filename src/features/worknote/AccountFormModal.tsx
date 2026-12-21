@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { ME_QUERY_KEY } from '../../hooks/auth-api/useGetMe';
+import { authStoreApi } from '../../stores/authStore';
 import { useCreateUser } from '../../hooks/user-api/useCreateUser';
 import type { AdminUserRole, UserListItem } from '../../hooks/user-api/useGetUsers';
-import { useUpdateUser } from '../../hooks/user-api/useUpdateUser';
+import { useChangeUsername, useUpdateUser } from '../../hooks/user-api/useUpdateUser';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import WnModal from './WnModal';
 import { PHONE_DIGITS, phoneDigits } from '@/utils/normalizePhone';
@@ -20,16 +23,20 @@ type Props = {
   user?: UserListItem;
   /** 로그인한 내 계정 id — 내 권한은 바꿀 수 없다 */
   meId?: number;
+  /** 최고관리자만 — 수정 창에서 아이디(사번)를 바꿀 수 있다 */
+  canEditUsername?: boolean;
   onClose: () => void;
   onCreated?: () => void;
 };
 
-/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 아이디(사번)은 바꿀 수 없고,
+/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 아이디(사번)은 최고관리자만 바꾸고,
  * 비밀번호는 만들 때만 정한다(그 뒤에는 본인만 마이페이지에서 바꾼다). */
-export default function AccountFormModal({ user, meId, onClose, onCreated }: Props) {
+export default function AccountFormModal({ user, meId, canEditUsername, onClose, onCreated }: Props) {
   const qc = useQueryClient();
   const { createUserAsync, isPending: creating } = useCreateUser();
   const { updateUserAsync, isPending: updating } = useUpdateUser();
+  const { changeUsernameAsync, isPending: renaming } = useChangeUsername();
+  const navigate = useNavigate();
   const [name, setName] = useState(user?.name ?? '');
   const [username, setUsername] = useState(user?.username ?? '');
   const [pw, setPw] = useState('');
@@ -42,10 +49,21 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
 
   const save = async () => {
     if (!NAME.test(name.trim())) return setErr('이름은 2~20자, 한글 · 영문 · 숫자로 적어 주세요');
-    if (!user && !USERNAME.test(username)) return setErr('아이디(사번)은 특수문자·띄어쓰기 없이 적습니다');
+    const renamed = !!user && canEditUsername && username !== user.username;
+    if ((!user || renamed) && !USERNAME.test(username)) return setErr('아이디(사번)은 특수문자·띄어쓰기 없이 적습니다');
     if (!user && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
     if (!PHONE_DIGITS.test(phone)) return setErr("전화번호는 '-' 없이 숫자만 입력해 주세요");
+    if (
+      renamed &&
+      !window.confirm(
+        `아이디(사번)을 ${user.username} → ${username} 으로 바꿉니다.\n` +
+          (isMe
+            ? '저장하면 바로 로그아웃되고, 새 아이디(사번)로 다시 로그인해야 합니다.'
+            : '바뀐 뒤 이 팀원은 새 아이디(사번)로 다시 로그인해야 합니다.'),
+      )
+    )
+      return;
     try {
       if (user) {
         await updateUserAsync({
@@ -58,6 +76,16 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
             ...(role !== user.role ? { role } : {}),
           },
         });
+        // 아이디는 맨 마지막에 — 내 아이디를 바꾸면 그 순간 내 토큰이 끊긴다
+        if (renamed) {
+          await changeUsernameAsync({ userId: user.userId, username });
+          if (isMe) {
+            authStoreApi.clearAuth();
+            qc.removeQueries({ queryKey: ME_QUERY_KEY });
+            navigate('/admin/login');
+            return;
+          }
+        }
       } else {
         await createUserAsync({
           username,
@@ -92,7 +120,17 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
           onChange={(e) => setName(e.target.value)}
         />
         <span className={s.fL}>아이디(사번)</span>
-        {user ? (
+        {user && canEditUsername ? (
+          <div>
+            <input
+              className={`${s.input} ${s.mono}`}
+              value={username}
+              autoComplete='off'
+              onChange={(e) => setUsername(e.target.value.replace(NOT_ID, ''))}
+            />
+            <p className={s.note}>바꾸면 이 팀원은 새 아이디(사번)로 다시 로그인해야 합니다</p>
+          </div>
+        ) : user ? (
           <div className={s.fFixed}>
             <span className={s.mono}>{user.username}</span>
             <span className={s.note}>아이디(사번)은 바꿀 수 없습니다</span>
@@ -199,7 +237,7 @@ export default function AccountFormModal({ user, meId, onClose, onCreated }: Pro
         <button type='button' className={s.btn} onClick={onClose}>
           취소
         </button>
-        <button type='button' className={`${s.btn} ${s.primary}`} onClick={save} disabled={creating || updating}>
+        <button type='button' className={`${s.btn} ${s.primary}`} onClick={save} disabled={creating || updating || renaming}>
           {user ? '저장' : '만들기'}
         </button>
       </div>
