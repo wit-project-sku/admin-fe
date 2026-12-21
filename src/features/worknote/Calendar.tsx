@@ -8,7 +8,7 @@ import {
   isOff,
   isWeekend,
   lastOfMonth,
-  sundayOf,
+  mondayOf,
   type HolidayMap,
   todayKst,
 } from './worknoteDates';
@@ -19,7 +19,7 @@ import s from './worknote.module.css';
 
 type Props = {
   view: View;
-  /** 보기의 첫날(일=그날, 주=일요일, 월=1일, 년=1월 1일) */
+  /** 보기의 첫날(일=그날, 주=월요일, 월=1일, 년=1월 1일) */
   from: string;
   weekends: boolean;
   projects: WnProject[];
@@ -29,7 +29,7 @@ type Props = {
   onGo: (view: View, date: string) => void;
 };
 
-const WD = ['일', '월', '화', '수', '목', '금', '토'];
+const WD = ['월', '화', '수', '목', '금', '토', '일'];
 const PRO = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
 const range = (a: string, b: string) => {
   const r: string[] = [];
@@ -209,8 +209,8 @@ function MonthView({ from, weekends, projects, today, hol, onOpen, onGo }: Props
   const m = from.slice(0, 7);
   const last = lastOfMonth(from);
   const weeks: string[] = [];
-  for (let w = sundayOf(from); w <= last; w = addDays(w, 7)) weeks.push(w);
-  const wd = WD.filter((_, i) => weekends || (i !== 0 && i !== 6));
+  for (let w = mondayOf(from); w <= last; w = addDays(w, 7)) weeks.push(w);
+  const wd = WD.filter((_, i) => weekends || i < 5);
   const cols = { gridTemplateColumns: `repeat(${wd.length}, minmax(0, 1fr))` };
   return (
     <div>
@@ -266,7 +266,7 @@ function YearView({ from, projects, today, hol, onGo }: Props) {
         const first = addMonths(from, i);
         const m = first.slice(0, 7);
         const cells: string[] = [];
-        for (let d = sundayOf(first); d <= lastOfMonth(first) || cells.length % 7; d = addDays(d, 1)) cells.push(d);
+        for (let d = mondayOf(first); d <= lastOfMonth(first) || cells.length % 7; d = addDays(d, 1)) cells.push(d);
         return (
           <div key={m} className={c.ym}>
             <h5>{i + 1}월</h5>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Lock, Trash2 } from 'lucide-react';
-import { isWorknoteManager, useGetMe } from '../../hooks/auth-api/useGetMe';
+import { isWorknoteApprover, useGetMe } from '../../hooks/auth-api/useGetMe';
 import {
   useCreateProject,
   useDeleteProject,
@@ -27,8 +27,8 @@ type Props = {
 
 /**
  * 프로젝트 만들기·고치기 — 만든 사람이 담당이고, 담당 이름이 제목 앞머리에 들어간다.
- * 팀원이 만들면 승인 대기(관리자가 만들면 바로 승인). 승인 뒤 기간은 최고관리자만 바꾼다 —
- * 최고관리자가 남의 프로젝트를 열면 기간만 고칠 수 있다.
+ * 최고관리자가 만들면 바로 승인, 그 밖(관리자 포함)은 승인 대기. 승인 뒤 기간은 최고관리자만 바꾼다.
+ * 최고관리자는 남의 프로젝트도 이름·기간·우선순위를 다 고친다(지우기는 담당만).
  */
 export default function ProjectFormModal({
   project: projectProp,
@@ -41,10 +41,10 @@ export default function ProjectFormModal({
   // 연 순간의 프로젝트로 고정 — 지운 뒤 목록을 다시 받는 사이 '새 프로젝트' 창으로 바뀌어 보이지 않게
   const [project] = useState(projectProp);
   const { data: me } = useGetMe();
-  const manager = isWorknoteManager(me?.role);
+  const manager = isWorknoteApprover(me?.role);
   const lockPeriod = !!project && !project.canEditPeriod;
-  // 최고관리자가 남의 프로젝트를 열었다 — 기간만
-  const periodOnly = !!project && !project.mine;
+  // 고칠 수 없는 남의 프로젝트 — 서버가 막지만 창도 기간만 보여 준다
+  const periodOnly = !!project && !project.canEdit;
   const rejected = project?.approval === 'REJECTED';
   const [title, setTitle] = useState(project?.title ?? '');
   const [start, setStart] = useState(project?.startDate ?? today);
@@ -169,8 +169,9 @@ export default function ProjectFormModal({
       </div>
       {err && <p className={s.fErr}>{err}</p>}
       <div className={s.modalF}>
-        {!project && !manager && <span className={s.note}>관리자가 승인하면 기록을 적을 수 있습니다</span>}
+        {!project && !manager && <span className={s.note}>최고관리자가 승인하면 기록을 적을 수 있습니다</span>}
         {project &&
+          project.canDelete &&
           !periodOnly &&
           (confirmDel ? (
             <>

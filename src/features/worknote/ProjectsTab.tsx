@@ -18,7 +18,7 @@ import {
   lastOfMonth,
   longDate,
   rangeLabel,
-  sundayOf,
+  mondayOf,
   todayKst,
 } from './worknoteDates';
 import { Progress, ProjectTitle, Range } from './worknoteDisplay';
@@ -33,7 +33,7 @@ const STATUS_TABS: { label: string; value?: ProjectStatus }[] = [
 ];
 
 const startOf = (v: View, d: string) =>
-  v === 'day' ? d : v === 'week' ? sundayOf(d) : v === 'month' ? firstOfMonth(d) : firstOfYear(d);
+  v === 'day' ? d : v === 'week' ? mondayOf(d) : v === 'month' ? firstOfMonth(d) : firstOfYear(d);
 const step = (v: View, d: string, n: number) =>
   v === 'day'
     ? addDays(d, n)
@@ -63,7 +63,7 @@ export default function ProjectsTab() {
       : view === 'week'
         ? [from, addDays(from, 6)]
         : view === 'month'
-          ? [sundayOf(from), addDays(sundayOf(lastOfMonth(from)), 6)]
+          ? [mondayOf(from), addDays(mondayOf(lastOfMonth(from)), 6)]
           : [from, lastOfMonth(addMonths(from, 11))];
   const hol = useHolidayMap(qFrom, qTo);
   const timeline = useTimeline({ from: qFrom, to: qTo, status: STATUS_TABS[statusIdx].value, q: dq });

@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, ChartGantt, NotebookPen, UserCog, Users } from 'lucide-react';
-import { canManageAllUsers, isWorknoteManager, useGetMe } from '../hooks/auth-api/useGetMe';
+import { canManageAllUsers, isWorknoteApprover, isWorknoteManager, useGetMe } from '../hooks/auth-api/useGetMe';
 import { usePendingProjects } from '../hooks/worknote-api/useWorknote';
 import LogoutButton from '../components/common/LogoutButton';
 import { getRoleLabel } from '../utils/roleAccess';
@@ -27,7 +27,7 @@ export default function WorknoteLayout() {
   // 관리자·최고관리자 — 신상 정보를 다 적지 않은 팀원(본인 띠가 먼저)
   const team = (useStaffProfileSummaries(manager).data ?? []).filter((x) => !x.filled && x.userId !== me?.userId);
   const banner = mine || team.length > 0;
-  const pending = usePendingProjects(manager).data?.length ?? 0;
+  const pending = usePendingProjects(isWorknoteApprover(me?.role)).data?.length ?? 0;
 
   return (
     <div className={styles.root} style={{ '--banner-h': `${banner ? BANNER_H : 0}px` } as CSSProperties}>

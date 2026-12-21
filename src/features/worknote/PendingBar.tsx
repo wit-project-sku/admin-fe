@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react';
-import { isWorknoteManager, useGetMe } from '../../hooks/auth-api/useGetMe';
+import { isWorknoteApprover, useGetMe } from '../../hooks/auth-api/useGetMe';
 import {
   useApproveProject,
   usePendingProjects,
@@ -14,10 +14,10 @@ import { titleText } from './worknoteFormat';
 import b from './PendingBar.module.css';
 import s from './worknote.module.css';
 
-/** 프로젝트 탭 맨 위 — 관리자에게만. 팀원이 만든 프로젝트를 승인하거나 사유를 적어 거절한다(기간은 여기서 안 고친다). */
+/** 프로젝트 탭 맨 위 — 최고관리자에게만. 팀원·관리자가 만든 프로젝트를 승인하거나 사유를 적어 거절한다(기간은 여기서 안 고친다). */
 export default function PendingBar() {
   const { data: me } = useGetMe();
-  const manager = isWorknoteManager(me?.role);
+  const manager = isWorknoteApprover(me?.role);
   const { data } = usePendingProjects(manager);
   const [open, setOpen] = useState(true);
   if (!manager || !data || data.length === 0) return null;
@@ -26,7 +26,7 @@ export default function PendingBar() {
       <button type='button' className={b.head} onClick={() => setOpen(!open)}>
         <span className={b.count}>{data.length}</span>
         승인 대기 프로젝트
-        <span className={s.note}>팀원이 만든 프로젝트는 승인해야 기록을 적을 수 있습니다</span>
+        <span className={s.note}>팀원·관리자가 만든 프로젝트는 승인해야 기록을 적을 수 있습니다</span>
         <span className={s.spacer} />
         {open ? <ChevronUp className={s.icon} /> : <ChevronDown className={s.icon} />}
       </button>
