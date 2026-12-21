@@ -91,7 +91,8 @@ export const useOnsiteEventMutations = () => {
     onSuccess,
   });
   const update = useMutation({
-    mutationFn: ({ id, body }: { id: number; body: OnsiteEventPayload }) => APIService.private.put(`${BASE}/${id}`, body),
+    mutationFn: ({ id, body }: { id: number; body: OnsiteEventPayload }) =>
+      APIService.private.put(`${BASE}/${id}`, body),
     onSuccess,
   });
   const remove = useMutation({

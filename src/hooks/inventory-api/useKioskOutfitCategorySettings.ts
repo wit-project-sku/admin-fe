@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { APIService } from '../../utils/axios';
-import type {
-  KioskOutfitCategoryOverrideBody,
-  KioskOutfitCategorySetting,
-} from './kioskOutfitCategoryTypes';
+import type { KioskOutfitCategoryOverrideBody, KioskOutfitCategorySetting } from './kioskOutfitCategoryTypes';
 
 /** 키오스크별 의상 카테고리 표시 설정 (`/categories/outfits/admin/kiosks/…`). */
 export const KIOSK_OUTFIT_CATEGORY_KEY = 'kiosk-outfit-categories';
@@ -23,9 +20,7 @@ export const useGetKioskOutfitCategorySettings = (kioskId: number | null) => {
     queryKey: [KIOSK_OUTFIT_CATEGORY_KEY, kioskId],
     enabled: kioskId != null,
     queryFn: async () => {
-      const res = await APIService.private.get<SettingsResponse>(
-        `/categories/outfits/admin/kiosks/${kioskId}`,
-      );
+      const res = await APIService.private.get<SettingsResponse>(`/categories/outfits/admin/kiosks/${kioskId}`);
       return res?.data ?? [];
     },
   });
@@ -45,10 +40,7 @@ export const useUpdateKioskOutfitCategorySetting = () => {
 
   const { mutateAsync: updateSettingAsync, isPending } = useMutation({
     mutationFn: async ({ kioskId, categoryId, body }: UpdateKioskOutfitCategoryPayload) =>
-      await APIService.private.put(
-        `/categories/outfits/admin/kiosks/${kioskId}/${categoryId}`,
-        body,
-      ),
+      await APIService.private.put(`/categories/outfits/admin/kiosks/${kioskId}/${categoryId}`, body),
     onSuccess: (_res, variables) => {
       void queryClient.invalidateQueries({
         queryKey: [KIOSK_OUTFIT_CATEGORY_KEY, variables.kioskId],
@@ -70,9 +62,7 @@ export const useDeleteKioskOutfitCategorySetting = () => {
 
   const { mutateAsync: deleteSettingAsync, isPending } = useMutation({
     mutationFn: async ({ kioskId, categoryId }: DeleteKioskOutfitCategoryPayload) =>
-      await APIService.private.delete(
-        `/categories/outfits/admin/kiosks/${kioskId}/${categoryId}`,
-      ),
+      await APIService.private.delete(`/categories/outfits/admin/kiosks/${kioskId}/${categoryId}`),
     onSuccess: (_res, variables) => {
       void queryClient.invalidateQueries({
         queryKey: [KIOSK_OUTFIT_CATEGORY_KEY, variables.kioskId],

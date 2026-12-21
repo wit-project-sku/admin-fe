@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lock, Trash2 } from 'lucide-react';
 import { isWorknoteApprover, useGetMe } from '../../hooks/auth-api/useGetMe';
+import { useMyProfile } from '../../hooks/user-api/useStaffProfile';
 import {
   useCreateProject,
   useDeleteProject,
@@ -12,7 +13,7 @@ import { useHolidayMap } from './useHolidayMap';
 import WnModal from './WnModal';
 import { addDays, isOff } from './worknoteDates';
 import { Avatar } from './worknoteDisplay';
-import { PRIORITIES, PRIORITY_LABEL, titleText } from './worknoteFormat';
+import { ownerTitle, PRIORITIES, PRIORITY_LABEL, titleText } from './worknoteFormat';
 import s from './worknote.module.css';
 
 type Props = {
@@ -41,6 +42,9 @@ export default function ProjectFormModal({
   // 연 순간의 프로젝트로 고정 — 지운 뒤 목록을 다시 받는 사이 '새 프로젝트' 창으로 바뀌어 보이지 않게
   const [project] = useState(projectProp);
   const { data: me } = useGetMe();
+  // 새 프로젝트 제목 미리보기 — 내 닉네임이 있으면 닉네임
+  const { data: myProfile } = useMyProfile();
+  const myTitle = myProfile?.nickname?.trim() || myName;
   const manager = isWorknoteApprover(me?.role);
   const lockPeriod = !!project && !project.canEditPeriod;
   // 고칠 수 없는 남의 프로젝트 — 서버가 막지만 창도 기간만 보여 준다
@@ -165,7 +169,7 @@ export default function ProjectFormModal({
       </div>
       <div className={s.fPreview}>
         <span className={s.note}>표시되는 제목</span>
-        <span className={s.ptitle}>{titleText(project?.ownerName ?? myName, title || '프로젝트 이름')}</span>
+        <span className={s.ptitle}>{titleText(project ? ownerTitle(project) : myTitle, title || '프로젝트 이름')}</span>
       </div>
       {err && <p className={s.fErr}>{err}</p>}
       <div className={s.modalF}>

@@ -16,8 +16,7 @@ export const useCreateUser = () => {
   const queryClient = useQueryClient();
 
   const { mutateAsync: createUserAsync, isPending } = useMutation({
-    mutationFn: (body: CreateUserBody) =>
-      APIService.private.post('/users/sign-up', body),
+    mutationFn: (body: CreateUserBody) => APIService.private.post('/users/sign-up', body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: USERS_BASE_KEY });
     },

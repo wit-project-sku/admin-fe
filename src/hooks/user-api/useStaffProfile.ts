@@ -16,6 +16,8 @@ export type StaffProfile = {
   userId: number;
   username: string;
   name: string;
+  /** 닉네임 — 업무노트 프로젝트 제목에 이름 대신. 없으면 null(이름이 나온다) */
+  nickname: string | null;
   role: string;
   email: string | null;
   phoneNumber: string | null;
@@ -68,6 +70,7 @@ export type StaffProfileSummary = {
 export type MyProfileBody = Partial<
   Pick<
     StaffProfile,
+    | 'nickname'
     | 'email'
     | 'phoneNumber'
     | 'birthDate'

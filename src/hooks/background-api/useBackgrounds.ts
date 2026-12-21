@@ -34,15 +34,7 @@ export const useAddBackground = () => {
 export const useUpdateBackground = () => {
   const qc = useQueryClient();
   const { mutateAsync, isPending } = useMutation({
-    mutationFn: async ({
-      id,
-      body,
-      image,
-    }: {
-      id: number;
-      body: BackgroundWriteBody;
-      image?: File;
-    }) => {
+    mutationFn: async ({ id, body, image }: { id: number; body: BackgroundWriteBody; image?: File }) => {
       const form = new FormData();
       form.append('data', new Blob([JSON.stringify(body)], { type: 'application/json' }));
       if (image) form.append('image', image);

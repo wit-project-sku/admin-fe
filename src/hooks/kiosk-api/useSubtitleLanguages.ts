@@ -18,9 +18,7 @@ export function useSubtitleLanguages() {
   return useQuery({
     queryKey: KEY,
     queryFn: async (): Promise<SubtitleLanguageDto[]> => {
-      const body = await APIService.private.get<Envelope<SubtitleLanguageDto[]>>(
-        '/admin/kiosks/subtitles/languages',
-      );
+      const body = await APIService.private.get<Envelope<SubtitleLanguageDto[]>>('/admin/kiosks/subtitles/languages');
       return body?.data ?? [];
     },
     staleTime: 60 * 1000,
@@ -33,16 +31,12 @@ export function useSubtitleLanguageMutations() {
 
   const add = useMutation({
     mutationFn: async (vars: { code: string; name?: string }) =>
-      APIService.private.post<Envelope<SubtitleLanguageDto>>(
-        '/admin/kiosks/subtitles/languages',
-        vars,
-      ),
+      APIService.private.post<Envelope<SubtitleLanguageDto>>('/admin/kiosks/subtitles/languages', vars),
     onSuccess: invalidate,
   });
 
   const remove = useMutation({
-    mutationFn: async (code: string) =>
-      APIService.private.delete(`/admin/kiosks/subtitles/languages/${code}`),
+    mutationFn: async (code: string) => APIService.private.delete(`/admin/kiosks/subtitles/languages/${code}`),
     onSuccess: invalidate,
   });
 

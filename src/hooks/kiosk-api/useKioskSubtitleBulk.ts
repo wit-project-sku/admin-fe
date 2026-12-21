@@ -1,10 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { APIService } from '@/utils/axios';
-import type {
-  BaseEnvelope,
-  KioskSubtitleBulkPayload,
-  KioskSubtitleDto,
-} from './kioskSubtitleTypes';
+import type { BaseEnvelope, KioskSubtitleBulkPayload, KioskSubtitleDto } from './kioskSubtitleTypes';
 
 const SUBTITLES_KEY = 'admin-kiosk-subtitles';
 

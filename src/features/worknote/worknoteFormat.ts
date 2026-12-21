@@ -23,6 +23,9 @@ export const toneOf = (p: WnProject, today: string): Tone => {
 /** 시그니처 — W)WIT=이름>프로젝트 */
 export const titleText = (name: string | null, title: string) => `W)WIT=${name ?? '알 수 없음'}>${title}`;
 
+/** 프로젝트 제목에 쓰는 담당 이름 — 닉네임, 없으면 이름(옛 서버 응답엔 titleName 이 없다) */
+export const ownerTitle = (p: { titleName?: string | null; ownerName: string | null }) => p.titleName ?? p.ownerName;
+
 /** 날짜별로 묶는다 — 들어온 순서를 지킨다 */
 export const groupByDate = (entries: WnEntry[]) => {
   const map = new Map<string, WnEntry[]>();

@@ -16,7 +16,12 @@ type LoginMutationResult = {
 };
 
 export const useLogin = () => {
-  const { mutate: login, mutateAsync: loginAsync, isPending, error } = useMutation({
+  const {
+    mutate: login,
+    mutateAsync: loginAsync,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: async (payload: LoginPayload): Promise<LoginMutationResult> => {
       const response = await APIService.public.post<unknown>('/auths/login', payload);
       const parsed = parseAuthSessionResponse(response);

@@ -14,5 +14,4 @@ export function lastEditedText(p: Pick<StaffProfile, 'lastEditedByName' | 'lastE
 }
 
 /** 기간 보이기 — 옛 값의 '–'·'-' 도 '~' 로 맞춘다(저장 값은 그대로) */
-export const periodText = (v: string | null | undefined): string =>
-  v ? v.replace(/\s*[–~-]\s*/, ' ~ ') : '';
+export const periodText = (v: string | null | undefined): string => (v ? v.replace(/\s*[–~-]\s*/, ' ~ ') : '');

@@ -6,8 +6,7 @@ export const useDeleteUser = () => {
   const queryClient = useQueryClient();
 
   const { mutateAsync: deleteUserAsync, isPending } = useMutation({
-    mutationFn: (userId: number) =>
-      APIService.private.delete(`/users/${userId}`),
+    mutationFn: (userId: number) => APIService.private.delete(`/users/${userId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: USERS_BASE_KEY });
     },

@@ -83,7 +83,9 @@ export const useBodyMeasurementDetail = (eventId: string | null) => {
 };
 
 /** GET `/export` — 현재 필터 전체(최대 50,000행, 넘으면 400). 항목에 사진·주소 없음. */
-export async function fetchBodyMeasurementExport(filters: BodyMeasurementFilterParams): Promise<BodyMeasurementExportRow[]> {
+export async function fetchBodyMeasurementExport(
+  filters: BodyMeasurementFilterParams,
+): Promise<BodyMeasurementExportRow[]> {
   const res = await APIService.private.get(`${BASE}/export`, { params: toFilterQuery(filters) });
   return dataOf<BodyMeasurementExportRow[]>(res) ?? [];
 }
