@@ -1,0 +1,37 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sel {
+  width: 66px;
+  flex: none;
+  padding-left: 8px;
+  /* 화살표 오른쪽 여백 */
+  padding-right: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  color: var(--text-muted);
+}
+.sep,
+.tilde {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.tilde {
+  margin: 0 4px;
+}
+.old {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.year {
+  width: 86px;
+}
