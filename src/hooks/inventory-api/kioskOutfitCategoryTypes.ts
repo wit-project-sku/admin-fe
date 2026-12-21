@@ -67,7 +67,5 @@ export const hasOverride = (row: KioskOutfitCategorySetting): boolean =>
   row.hidden || OUTFIT_LABEL_FIELDS.some((f) => (row[f.key] ?? '') !== '');
 
 /** 지금 이 키오스크에서 실제로 쓰이는 라벨(오버라이드 우선, 없으면 기본값). */
-export const effectiveLabel = (
-  row: KioskOutfitCategorySetting,
-  key: OutfitCategoryLabelKey,
-): string => row[key] || row.base?.[key] || '';
+export const effectiveLabel = (row: KioskOutfitCategorySetting, key: OutfitCategoryLabelKey): string =>
+  row[key] || row.base?.[key] || '';

@@ -21,8 +21,7 @@ export const userByIdQueryKey = (userId: number | null) => ['users', 'detail', u
 export const useGetUserById = (userId: number | null) => {
   return useQuery({
     queryKey: userByIdQueryKey(userId),
-    queryFn: (): Promise<UserByIdResponse> =>
-      APIService.private.get<UserByIdResponse>(`/users/${userId}`),
+    queryFn: (): Promise<UserByIdResponse> => APIService.private.get<UserByIdResponse>(`/users/${userId}`),
     select: unwrapUser,
     enabled: userId != null,
     staleTime: 30 * 1000,

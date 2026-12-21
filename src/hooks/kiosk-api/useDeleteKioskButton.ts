@@ -4,10 +4,7 @@ import { deleteKioskButton } from './deleteKioskButton';
 
 function getApiMessage(err: unknown): string | null {
   if (isAxiosError(err)) {
-    const body = err.response?.data as
-      | { message?: unknown; error?: { message?: unknown } }
-      | string
-      | undefined;
+    const body = err.response?.data as { message?: unknown; error?: { message?: unknown } } | string | undefined;
     if (typeof body === 'string' && body.trim()) return body;
     const top = body && typeof body === 'object' ? body.message : undefined;
     if (typeof top === 'string' && top.trim()) return top;

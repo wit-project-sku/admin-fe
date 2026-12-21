@@ -6,10 +6,7 @@ import type { KioskButtonStatsSummaryParams, KioskButtonStatsSummaryResponse } f
  * Kiosk button usage summary + charts + paginated `buttonDetails`.
  * `GET /admin/stats/buttons/summary`
  */
-export function useKioskButtonStatsSummary(
-  params: KioskButtonStatsSummaryParams,
-  options?: { enabled?: boolean },
-) {
+export function useKioskButtonStatsSummary(params: KioskButtonStatsSummaryParams, options?: { enabled?: boolean }) {
   const { startDate, endDate, pageNum, pageSize, kioskId, buttonType, city } = params;
 
   return useQuery<KioskButtonStatsSummaryResponse>({

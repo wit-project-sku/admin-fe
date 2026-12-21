@@ -19,7 +19,12 @@ export type UpdateDeliveryPayload = {
 };
 
 export const useUpdateDelivery = () => {
-  const { mutate: updateDelivery, mutateAsync: updateDeliveryAsync, isPending, error } = useMutation({
+  const {
+    mutate: updateDelivery,
+    mutateAsync: updateDeliveryAsync,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: async ({ deliveryId, deliveryData }: UpdateDeliveryPayload) => {
       return await APIService.private.put(`/deliveries/admin/${deliveryId}`, deliveryData);
     },

@@ -11,7 +11,12 @@ export type UpdateShopPayload = {
 };
 
 export const useUpdateShop = () => {
-  const { mutate: updateShop, mutateAsync: updateShopAsync, isPending, error } = useMutation({
+  const {
+    mutate: updateShop,
+    mutateAsync: updateShopAsync,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: async ({ shopId, updatedData, images = [] }: UpdateShopPayload) => {
       const formData = buildShopMultipart(updatedData, images);
       return await APIService.private.put(`/admin/shops/${shopId}`, formData, {

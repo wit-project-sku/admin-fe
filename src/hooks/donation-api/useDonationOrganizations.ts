@@ -72,8 +72,7 @@ export const useGetDonationOrganizations = (params: GetDonationOrganizationsPara
 export const useCreateDonationOrganization = () => {
   const queryClient = useQueryClient();
   const { mutate, mutateAsync, isPending, error } = useMutation({
-    mutationFn: (body: DonationOrganizationWriteBody) =>
-      APIService.private.post(ORGANIZATIONS_ADMIN_PATH, body),
+    mutationFn: (body: DonationOrganizationWriteBody) => APIService.private.post(ORGANIZATIONS_ADMIN_PATH, body),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [DONATION_ORGANIZATIONS_QUERY_KEY] });
     },
@@ -108,8 +107,7 @@ export const useDeleteDonationOrganization = () => {
 export const usePermanentDeleteDonationOrganization = () => {
   const queryClient = useQueryClient();
   const { mutate, mutateAsync, isPending, error } = useMutation({
-    mutationFn: (id: number) =>
-      APIService.private.delete(`${ORGANIZATIONS_ADMIN_PATH}/${id}/permanent`),
+    mutationFn: (id: number) => APIService.private.delete(`${ORGANIZATIONS_ADMIN_PATH}/${id}/permanent`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [DONATION_ORGANIZATIONS_QUERY_KEY] });
     },

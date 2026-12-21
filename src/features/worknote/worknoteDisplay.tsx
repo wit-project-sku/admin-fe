@@ -1,14 +1,14 @@
 import type { Priority, ProjectStatus, WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import { fmtMd } from './worknoteDates';
-import { PRIORITY_LABEL, STATUS_LABEL, titleText, toneOf } from './worknoteFormat';
+import { ownerTitle, PRIORITY_LABEL, STATUS_LABEL, titleText, toneOf } from './worknoteFormat';
 import s from './worknote.module.css';
 
 export function ProjectTitle({ p, withDuration = true }: { p: WnProject; withDuration?: boolean }) {
   return (
     <>
       <PriorityChip priority={p.priority} />
-      <span className={s.ptitle} title={titleText(p.ownerName, p.title)} data-ptitle>
-        W)WIT={p.ownerName ?? '알 수 없음'}&gt;{p.title}
+      <span className={s.ptitle} title={titleText(ownerTitle(p), p.title)} data-ptitle>
+        W)WIT={ownerTitle(p) ?? '알 수 없음'}&gt;{p.title}
       </span>
       {p.ownerDeleted && <span className={s.delTag}>삭제된 팀원</span>}
       {p.approval !== 'APPROVED' && <ApprovalChip p={p} />}
@@ -48,9 +48,8 @@ export function ScheduleTag({ p }: { p: WnProject }) {
   return <span className={`${s.dTag} ${s[`dTag${t.tone}`]}`}>{t.text}</span>;
 }
 
-/** 우선순위 — 중(기본)은 표시하지 않는다 */
-export function PriorityChip({ priority, always = false }: { priority: Priority; always?: boolean }) {
-  if (priority === 'MEDIUM' && !always) return null;
+/** 우선순위 태그 — 긴급·우선·보통·여유 모두 늘 보인다 */
+export function PriorityChip({ priority }: { priority: Priority }) {
   return (
     <span className={`${s.prio} ${s[`prio_${priority}`]}`} title={`우선순위 ${PRIORITY_LABEL[priority]}`}>
       {PRIORITY_LABEL[priority]}

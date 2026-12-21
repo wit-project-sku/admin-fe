@@ -51,7 +51,12 @@ export default function PeriodInput({ value, onChange }: { value: string | null;
     onChange(format(next));
   };
   const sel = (k: keyof Parts, list: string[], ph: string, label: string, extra?: string) => (
-    <select className={`${s.input} ${c.sel} ${k[0] === 'y' ? c.year : ''} ${p[k] ? '' : c.empty}`} value={p[k]} onChange={set(k)} aria-label={label}>
+    <select
+      className={`${s.input} ${c.sel} ${k[0] === 'y' ? c.year : ''} ${p[k] ? '' : c.empty}`}
+      value={p[k]}
+      onChange={set(k)}
+      aria-label={label}
+    >
       <option value=''>{ph}</option>
       {extra && <option value={extra}>{extra}</option>}
       {list.map((x) => (

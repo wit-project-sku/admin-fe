@@ -13,7 +13,7 @@ import {
   todayKst,
 } from './worknoteDates';
 import { PriorityChip, scheduleText } from './worknoteDisplay';
-import { titleText } from './worknoteFormat';
+import { ownerTitle, titleText } from './worknoteFormat';
 import c from './Calendar.module.css';
 import s from './worknote.module.css';
 
@@ -121,7 +121,7 @@ function Lanes({
               const joinL = i > 0 && seg[i - 1][1] === a - 1;
               const joinR = i < seg.length - 1 && seg[i + 1][0] === b + 1;
               const cls = `${c.bar} ${c[`st_${p.status}`]} ${p.startDate < days[a] || joinL ? c.cutL : ''} ${barEnd(p) > days[b] || joinR ? c.cutR : ''}`;
-              const name = titleText(p.ownerName, p.title);
+              const name = titleText(ownerTitle(p), p.title);
               return over ? (
                 <button
                   key={`${p.id}-${a}-over`}

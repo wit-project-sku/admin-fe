@@ -15,19 +15,16 @@ export function useKioskButtonImage() {
     mutationFn: async (vars: { buttonId: number; file: File }) => {
       const form = new FormData();
       form.append('file', vars.file);
-      const body = await APIService.private.put<Envelope<string>>(
-        `/admin/kiosks/button/${vars.buttonId}/image`,
-        form,
-        { headers: { 'Content-Type': 'multipart/form-data' } },
-      );
+      const body = await APIService.private.put<Envelope<string>>(`/admin/kiosks/button/${vars.buttonId}/image`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       return body?.data ?? null;
     },
     onSuccess: invalidate,
   });
 
   const remove = useMutation({
-    mutationFn: async (buttonId: number) =>
-      APIService.private.delete(`/admin/kiosks/button/${buttonId}/image`),
+    mutationFn: async (buttonId: number) => APIService.private.delete(`/admin/kiosks/button/${buttonId}/image`),
     onSuccess: invalidate,
   });
 

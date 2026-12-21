@@ -9,7 +9,12 @@ export type UpdateOutfitPayload = {
 };
 
 export const useUpdateOutfit = () => {
-  const { mutate: updateOutfit, mutateAsync: updateOutfitAsync, isPending, error } = useMutation({
+  const {
+    mutate: updateOutfit,
+    mutateAsync: updateOutfitAsync,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: async ({ outfitId, outfitData, images = [] }: UpdateOutfitPayload) => {
       const formData = new FormData();
 

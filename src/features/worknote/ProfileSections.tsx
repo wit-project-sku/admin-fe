@@ -37,6 +37,7 @@ export function ProfileSections({ p }: { p: StaffProfile }) {
       ) : (
         <Sec title='기본 정보' onEdit={edit('basic')} locked={!!editing} todo={p.missing.includes('생년월일')}>
           <div className={m.grid}>
+            <F label='닉네임' v={p.nickname} />
             <F label='생년월일' v={dotDate(p.birthDate)} num />
             {contact && <F label='전화번호' v={p.phoneNumber ? normalizePhone(p.phoneNumber) : null} num />}
             {contact && <F label='업무용 이메일' v={p.email} />}
@@ -230,6 +231,7 @@ function BasicForm({ p, onDone }: FormProps) {
   const { save, busy, err } = useSave(onDone);
   const { contact } = useProfileSaver();
   const [v, setV] = useState({
+    nickname: p.nickname ?? '',
     birthDate: p.birthDate ?? '',
     phoneNumber: p.phoneNumber ?? '',
     email: p.email ?? '',
@@ -254,6 +256,7 @@ function BasicForm({ p, onDone }: FormProps) {
     const { phoneNumber, email, ...rest } = v;
     void save({
       ...rest,
+      nickname: v.nickname.trim(),
       ...(contact ? { phoneNumber, email } : {}),
       researcherNo: pending ? '' : v.researcherNo,
       researcherNoPending: pending,
@@ -264,6 +267,15 @@ function BasicForm({ p, onDone }: FormProps) {
   return (
     <EditSec title='기본 정보' onCancel={onDone} onSave={submit} busy={busy} err={err}>
       <div className={m.grid}>
+        <Field label='닉네임' hint='프로젝트 제목·캘린더에 이름 대신 나옵니다. 비우면 이름'>
+          <input
+            className={s.input}
+            value={v.nickname}
+            maxLength={20}
+            placeholder={p.name}
+            onChange={set('nickname')}
+          />
+        </Field>
         <Field label='생년월일'>
           <input type='date' className={s.input} value={v.birthDate} max='9999-12-31' onChange={set('birthDate')} />
         </Field>
@@ -307,11 +319,12 @@ function BasicForm({ p, onDone }: FormProps) {
   );
 }
 
-function Field({ label, err, children }: { label: string; err?: string; children: ReactNode }) {
+function Field({ label, err, hint, children }: { label: string; err?: string; hint?: string; children: ReactNode }) {
   return (
     <label className={m.f}>
       <span className={m.fl}>{label}</span>
       {children}
+      {hint && !err && <span className={m.hint}>{hint}</span>}
       {err && <span className={m.fe}>{err}</span>}
     </label>
   );

@@ -152,15 +152,7 @@ export const useGetDonationSchoolRegions = () => {
 export const useCreateDonationSchool = () => {
   const queryClient = useQueryClient();
   const { mutate, mutateAsync, isPending, error } = useMutation({
-    mutationFn: ({
-      data,
-      image,
-      thumbnail,
-    }: {
-      data: SchoolWriteBody;
-      image?: File | null;
-      thumbnail?: File | null;
-    }) =>
+    mutationFn: ({ data, image, thumbnail }: { data: SchoolWriteBody; image?: File | null; thumbnail?: File | null }) =>
       APIService.private.post(SCHOOLS_ADMIN_PATH, buildDataImageMultipart(data, image, thumbnail), {
         headers: { 'Content-Type': 'multipart/form-data' },
       }),
@@ -185,11 +177,9 @@ export const useUpdateDonationSchool = () => {
       image?: File | null;
       thumbnail?: File | null;
     }) =>
-      APIService.private.put(
-        `${SCHOOLS_ADMIN_PATH}/${id}`,
-        buildDataImageMultipart(data, image, thumbnail),
-        { headers: { 'Content-Type': 'multipart/form-data' } },
-      ),
+      APIService.private.put(`${SCHOOLS_ADMIN_PATH}/${id}`, buildDataImageMultipart(data, image, thumbnail), {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [DONATION_SCHOOLS_QUERY_KEY] });
     },

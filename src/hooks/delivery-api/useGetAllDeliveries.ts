@@ -6,7 +6,7 @@ type UseGetAllDeliveriesOptions = {
   pageNum: number;
   keyword?: string;
   deliveryStatus?: string;
-}
+};
 
 interface Product {
   productId: number;

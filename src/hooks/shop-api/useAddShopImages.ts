@@ -8,7 +8,12 @@ export type AddShopImagesPayload = {
 
 /** POST `/admin/shops/{id}/images` — 멀티파트 `images`로 1개 이상 추가. */
 export const useAddShopImages = () => {
-  const { mutate: addShopImages, mutateAsync: addShopImagesAsync, isPending, error } = useMutation({
+  const {
+    mutate: addShopImages,
+    mutateAsync: addShopImagesAsync,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: async ({ shopId, images }: AddShopImagesPayload) => {
       const formData = new FormData();
       images.filter(Boolean).forEach((file) => {

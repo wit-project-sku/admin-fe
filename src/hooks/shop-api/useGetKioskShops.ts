@@ -34,8 +34,7 @@ export const useGetKioskShops = (kioskId: number | string | null, order?: ShopOr
     queryKey: ['shops-all', 'kiosk', kioskId, order ?? ''],
     enabled: kioskId != null && kioskId !== '',
     // 정렬만 바꿀 때는 이전 목록을 유지하고, 키오스크가 바뀌면 다른 지점 상점이 남지 않게 비운다.
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[2] === kioskId ? previous : undefined,
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === kioskId ? previous : undefined),
     queryFn: () => fetchAllShops(kioskId as number | string, order),
   });
 

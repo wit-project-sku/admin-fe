@@ -32,7 +32,12 @@ function patchActive(data: GetAllShopsResponse | undefined, shopId: number | str
  */
 export const useToggleShopActive = () => {
   const queryClient = useQueryClient();
-  const { mutate: toggleShopActive, mutateAsync: toggleShopActiveAsync, isPending, error } = useMutation({
+  const {
+    mutate: toggleShopActive,
+    mutateAsync: toggleShopActiveAsync,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: async ({ shopId, active }: ToggleShopActivePayload) => {
       const body: ShopActiveBody = { active };
       return await APIService.private.patch(`/admin/shops/${shopId}/active`, body);

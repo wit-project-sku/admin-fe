@@ -10,7 +10,7 @@ import {
 import type { WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import { fmtMd } from './worknoteDates';
 import { PriorityChip } from './worknoteDisplay';
-import { titleText } from './worknoteFormat';
+import { ownerTitle, titleText } from './worknoteFormat';
 import b from './PendingBar.module.css';
 import s from './worknote.module.css';
 
@@ -61,8 +61,8 @@ function Row({ p }: { p: WnProject }) {
   return (
     <li className={b.row}>
       <div className={b.main}>
-        <PriorityChip priority={p.priority} always />
-        <span className={s.ptitle}>{titleText(p.ownerName, p.title)}</span>
+        <PriorityChip priority={p.priority} />
+        <span className={s.ptitle}>{titleText(ownerTitle(p), p.title)}</span>
         <span className={`${s.note} ${s.num}`}>
           {fmtMd(p.startDate)} – {fmtMd(p.endDate)} · 업무일 {p.businessDays}일
         </span>

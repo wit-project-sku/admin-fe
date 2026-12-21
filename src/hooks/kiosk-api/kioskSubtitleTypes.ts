@@ -3,10 +3,7 @@ export const SUBTITLE_LANGS = ['KR', 'EN', 'JP', 'CN', 'VN', 'ID', 'TH', 'RU'] a
 export type SubtitleLang = (typeof SUBTITLE_LANGS)[number];
 
 /** 언어 코드 → main/rt 컬럼 키. */
-export const LANG_FIELD: Record<
-  SubtitleLang,
-  { main: keyof KioskSubtitleDto; rt: keyof KioskSubtitleDto }
-> = {
+export const LANG_FIELD: Record<SubtitleLang, { main: keyof KioskSubtitleDto; rt: keyof KioskSubtitleDto }> = {
   KR: { main: 'mainKr', rt: 'rtKr' },
   EN: { main: 'mainEn', rt: 'rtEn' },
   JP: { main: 'mainJp', rt: 'rtJp' },

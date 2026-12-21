@@ -49,8 +49,9 @@ export const useMovieShareTotal = () => {
   const { data } = useQuery({
     queryKey: movieShareKeys.summary,
     queryFn: async () =>
-      Number(dataOf<{ totalSharedCount: number }>(await APIService.public.get('/movie-share/summary'))?.totalSharedCount) ||
-      0,
+      Number(
+        dataOf<{ totalSharedCount: number }>(await APIService.public.get('/movie-share/summary'))?.totalSharedCount,
+      ) || 0,
     staleTime: 60 * 1000,
   });
   return data;
@@ -61,7 +62,9 @@ export const useMovieShareShares = (pageNum: number, pageSize: number) => {
   const { data, isPending, isError } = useQuery({
     queryKey: movieShareKeys.shares(pageNum, pageSize),
     queryFn: async () =>
-      dataOf<PageData<MovieShareShare>>(await APIService.private.get(`${BASE}/shares`, { params: { pageNum, pageSize } })),
+      dataOf<PageData<MovieShareShare>>(
+        await APIService.private.get(`${BASE}/shares`, { params: { pageNum, pageSize } }),
+      ),
     placeholderData: keepPreviousData,
   });
   return { ...pageResult(data), isPending, isError };
