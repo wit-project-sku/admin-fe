@@ -9,13 +9,15 @@ import { useChangeUsername, useUpdateUser } from '../../hooks/user-api/useUpdate
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import WnModal from './WnModal';
 import { PHONE_DIGITS, phoneDigits } from '@/utils/normalizePhone';
+import m from './MyPage.module.css';
 import s from './worknote.module.css';
 
 // admin-be SignUpRequest 와 같은 규칙
-const NAME = /^[A-Za-z가-힣0-9 ]{2,20}$/;
-/** 아이디(사번) = 로그인(영문·숫자·한글, 특수문자·띄어쓰기 없이) */
-const USERNAME = /^[A-Za-z0-9가-힣]{1,20}$/;
-const NOT_ID = /[^A-Za-z0-9가-힣]/g;
+const NAME = /^[A-Za-z가-힣0-9 ]{2,40}$/;
+/** 아이디(사번) = 로그인(영문·숫자만) */
+const USERNAME = /^[A-Za-z0-9]{1,20}$/;
+const NOT_ID = /[^A-Za-z0-9]/g;
+const ID_WARN = '아이디(사번)은 영문과 숫자만 쓸 수 있습니다';
 const PASSWORD = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@!%*?&])[A-Za-z\d$@!%*?&]{8,20}$/;
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -23,15 +25,15 @@ type Props = {
   user?: UserListItem;
   /** 로그인한 내 계정 id — 내 권한은 바꿀 수 없다 */
   meId?: number;
-  /** 최고관리자만 — 수정 창에서 아이디(사번)를 바꿀 수 있다 */
-  canEditUsername?: boolean;
+  /** 팀원 창 안의 '계정' 묶음으로 그린다(창 없이) */
+  inline?: boolean;
   onClose: () => void;
   onCreated?: () => void;
 };
 
-/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 아이디(사번)은 최고관리자만 바꾸고,
+/** 팀원 계정 만들기·고치기 — 권한은 팀원·관리자 두 가지만(관리자 수 제한 없음, 내 권한은 못 바꿈, 최고관리자는 개발자가 서버에서 지정). 아이디(사번)은 관리자가 바꿀 수 있고,
  * 비밀번호는 만들 때만 정한다(그 뒤에는 본인만 마이페이지에서 바꾼다). */
-export default function AccountFormModal({ user, meId, canEditUsername, onClose, onCreated }: Props) {
+export default function AccountFormModal({ user, meId, inline = false, onClose, onCreated }: Props) {
   const qc = useQueryClient();
   const { createUserAsync, isPending: creating } = useCreateUser();
   const { updateUserAsync, isPending: updating } = useUpdateUser();
@@ -46,11 +48,18 @@ export default function AccountFormModal({ user, meId, canEditUsername, onClose,
   const [role, setRole] = useState<AdminUserRole>(user?.role ?? 'ROLE_EMPLOYEE');
   const isMe = !!user && user.userId === meId;
   const [err, setErr] = useState('');
+  // 한글·특수문자를 치면 지우고 바로 알려 준다(전에는 아무 반응 없이 지워져 고장처럼 보였다)
+  const [idWarn, setIdWarn] = useState(false);
+  const onId = (v: string) => {
+    setIdWarn(NOT_ID.test(v));
+    NOT_ID.lastIndex = 0;
+    setUsername(v.replace(NOT_ID, ''));
+  };
 
   const save = async () => {
-    if (!NAME.test(name.trim())) return setErr('이름은 2~20자, 한글 · 영문 · 숫자로 적어 주세요');
-    const renamed = !!user && canEditUsername && username !== user.username;
-    if ((!user || renamed) && !USERNAME.test(username)) return setErr('아이디(사번)은 특수문자·띄어쓰기 없이 적습니다');
+    if (!NAME.test(name.trim())) return setErr('이름은 2~40자, 한글 · 영문 · 숫자로 적어 주세요');
+    const renamed = !!user && username !== user.username;
+    if ((!user || renamed) && !USERNAME.test(username)) return setErr('아이디(사번)은 영문과 숫자 1~20자로 적습니다');
     if (!user && !PASSWORD.test(pw)) return setErr('비밀번호는 8~20자, 영문 · 숫자 · 특수문자를 섞어야 합니다');
     if (!EMAIL.test(email.trim())) return setErr('이메일 형식을 확인해 주세요');
     if (!PHONE_DIGITS.test(phone)) return setErr("전화번호는 '-' 없이 숫자만 입력해 주세요");
@@ -105,9 +114,9 @@ export default function AccountFormModal({ user, meId, canEditUsername, onClose,
     }
   };
 
-  return (
-    <WnModal title={user ? '팀원 계정 수정' : '팀원 계정 만들기'} onClose={onClose}>
-      <div className={s.fGrid}>
+  const fields = (
+    <>
+      <div className={s.fGrid} style={inline ? { padding: 0 } : undefined}>
         <label className={s.fL} htmlFor='acc-name'>
           이름
         </label>
@@ -115,35 +124,30 @@ export default function AccountFormModal({ user, meId, canEditUsername, onClose,
           id='acc-name'
           className={s.input}
           value={name}
-          autoFocus
+          autoFocus={!inline}
+          maxLength={40}
           placeholder='예: 홍길동'
           onChange={(e) => setName(e.target.value)}
         />
         <span className={s.fL}>아이디(사번)</span>
-        {user && canEditUsername ? (
-          <div>
-            <input
-              className={`${s.input} ${s.mono}`}
-              value={username}
-              autoComplete='off'
-              onChange={(e) => setUsername(e.target.value.replace(NOT_ID, ''))}
-            />
-            <p className={s.note}>바꾸면 이 팀원은 새 아이디(사번)로 다시 로그인해야 합니다</p>
-          </div>
-        ) : user ? (
-          <div className={s.fFixed}>
-            <span className={s.mono}>{user.username}</span>
-            <span className={s.note}>아이디(사번)은 바꿀 수 없습니다</span>
-          </div>
-        ) : (
+        <div>
           <input
             className={`${s.input} ${s.mono}`}
             value={username}
-            placeholder='아이디(사번) — 특수문자 없이'
+            maxLength={20}
+            placeholder={user ? undefined : '영문 · 숫자'}
             autoComplete='off'
-            onChange={(e) => setUsername(e.target.value.replace(NOT_ID, ''))}
+            onChange={(e) => onId(e.target.value)}
           />
-        )}
+          {idWarn ? (
+            <p className={s.idWarn}>{ID_WARN}</p>
+          ) : (
+            user &&
+            username !== user.username && (
+              <p className={s.note}>바꾸면 이 팀원은 새 아이디(사번)로 다시 로그인해야 합니다</p>
+            )
+          )}
+        </div>
         {!user && (
           <>
             <span className={s.fL}>비밀번호</span>
@@ -231,15 +235,45 @@ export default function AccountFormModal({ user, meId, canEditUsername, onClose,
           </>
         )}
       </div>
-      {err && <p className={s.fErr}>{err}</p>}
+      {err && (
+        <p className={s.fErr} style={inline ? { margin: '8px 0 0' } : undefined}>
+          {err}
+        </p>
+      )}
+    </>
+  );
+  const buttons = (
+    <>
+      <button type='button' className={s.btn} onClick={onClose}>
+        취소
+      </button>
+      <button
+        type='button'
+        className={`${s.btn} ${s.primary}`}
+        onClick={save}
+        disabled={creating || updating || renaming}
+      >
+        {user ? '저장' : '만들기'}
+      </button>
+    </>
+  );
+
+  if (inline)
+    return (
+      <section className={`${m.card} ${m.sec} ${m.editing}`}>
+        <div className={m.sh}>
+          <h2>계정</h2>
+        </div>
+        {fields}
+        <div className={m.foot}>{buttons}</div>
+      </section>
+    );
+  return (
+    <WnModal title={user ? '팀원 계정 수정' : '팀원 계정 만들기'} onClose={onClose}>
+      {fields}
       <div className={s.modalF}>
         <span className={s.spacer} />
-        <button type='button' className={s.btn} onClick={onClose}>
-          취소
-        </button>
-        <button type='button' className={`${s.btn} ${s.primary}`} onClick={save} disabled={creating || updating || renaming}>
-          {user ? '저장' : '만들기'}
-        </button>
+        {buttons}
       </div>
     </WnModal>
   );

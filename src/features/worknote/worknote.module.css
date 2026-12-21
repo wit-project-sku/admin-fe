@@ -626,6 +626,11 @@
   gap: 6px;
   font-size: 14px;
 }
+.idWarn {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #b45309;
+}
 .fErr {
   color: var(--red-text);
   font-size: 12px;
