@@ -2,7 +2,7 @@
 
 export type ProjectStatus = 'IN_PROGRESS' | 'DONE' | 'ON_HOLD';
 export type Priority = 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW';
-/** 승인 — 팀원이 만든 프로젝트는 관리자가 승인해야 쓸 수 있다. 관리자가 만든 것은 바로 APPROVED */
+/** 승인 — 팀원·관리자가 만든 프로젝트는 최고관리자가 승인해야 쓸 수 있다. 최고관리자가 만든 것은 바로 APPROVED */
 export type Approval = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export type WnProject = {
@@ -14,7 +14,9 @@ export type WnProject = {
   approval: Approval;
   /** 거절 사유(거절됐을 때만) */
   rejectReason: string | null;
-  /** 내가 기간을 바꿀 수 있는지 — 승인 전에는 담당자, 승인 뒤에는 최고관리자만 */
+  /** 내가 이름·기간·우선순위·기록 내용을 고칠 수 있는지 — 담당 또는 최고관리자 */
+  canEdit: boolean;
+  /** 내가 기간을 바꿀 수 있는지 — 승인 전에는 담당·최고관리자, 승인 뒤에는 최고관리자만 */
   canEditPeriod: boolean;
   /** 지연 업무일 — 진행 중인데 끝일이 지났으면 끝일 다음 날부터 오늘까지(보류·완료는 0) */
   delayDays: number;

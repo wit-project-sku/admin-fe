@@ -26,9 +26,12 @@ export const isStaffRole = (role: string | null | undefined): boolean =>
 export const canManageAllUsers = (role: string | null | undefined): boolean =>
   role === ROLE_SUPER_ADMIN || role === ROLE_ADMIN || role === ROLE_DEVELOPER;
 
-/** 업무노트 승인 권한(승인 대기 처리·만들면 바로 승인) — 최고관리자·관리자. 개발자는 팀원 계정 탭만(canManageAllUsers) */
+/** 업무노트 관리자(팀원 신상 미작성 알림 등) — 최고관리자·관리자. 개발자는 팀원 계정 탭만(canManageAllUsers) */
 export const isWorknoteManager = (role: string | null | undefined): boolean =>
   role === ROLE_SUPER_ADMIN || role === ROLE_ADMIN;
+
+/** 업무노트 프로젝트 승인·거절, 만들면 바로 승인 — 최고관리자만(관리자가 만든 것도 승인을 받는다) */
+export const isWorknoteApprover = (role: string | null | undefined): boolean => role === ROLE_SUPER_ADMIN;
 
 export type MeUser = {
   userId: number;

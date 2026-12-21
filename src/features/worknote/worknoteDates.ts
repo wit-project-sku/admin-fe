@@ -16,8 +16,8 @@ export const addDays = (s: string, n: number): string => {
 export const daysBetween = (a: string, b: string): number =>
   Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000);
 
-/** 주는 일요일에 시작한다(구글 캘린더와 같다) */
-export const sundayOf = (s: string): string => addDays(s, -toDate(s).getUTCDay());
+/** 주는 월요일에 시작한다 */
+export const mondayOf = (s: string): string => addDays(s, -((toDate(s).getUTCDay() + 6) % 7));
 
 export const firstOfMonth = (s: string): string => `${s.slice(0, 7)}-01`;
 export const firstOfYear = (s: string): string => `${s.slice(0, 4)}-01-01`;

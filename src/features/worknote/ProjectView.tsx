@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { CalendarClock, NotebookPen, Trash2, X } from 'lucide-react';
+import { NotebookPen, Pencil, Trash2, X } from 'lucide-react';
 import { useGetMe } from '../../hooks/auth-api/useGetMe';
+import EntryItem from './EntryItem';
 import ProjectFormModal from './ProjectFormModal';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -69,11 +70,11 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
               <NotebookPen className={s.icon} />
             </button>
           )}
-          {/* 최고관리자 — 승인된 남의 프로젝트도 기간만 고친다 */}
-          {!p.mine && p.canEditPeriod && (
+          {/* 최고관리자 — 남의 프로젝트도 이름·기간·우선순위를 고친다 */}
+          {!p.mine && p.canEdit && (
             <button type='button' className={s.btn} onClick={() => setPeriodEdit(true)}>
-              <CalendarClock className={s.iconSm} />
-              기간 수정
+              <Pencil className={s.iconSm} />
+              수정
             </button>
           )}
           {adminDelete &&
@@ -160,22 +161,26 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
       {groupByDate(entries).map(([date, list]) => (
         <div key={date}>
           <div className={`${s.dayH} ${date === today ? s.dayToday : ''}`}>{dayLabel(date)}</div>
-          {list.map((e) => (
-            <div key={e.id} className={`${s.li} ${s.liRow}`}>
-              <span className={s.etx}>{e.content}</span>
-              {adminDelete && (
-                <button
-                  type='button'
-                  className={s.iconBtn}
-                  title='이 기록 삭제'
-                  onClick={() => removeEntry(e.id)}
-                  disabled={delEntry.isPending}
-                >
-                  <Trash2 className={`${s.iconSm} ${s.dangerText}`} />
-                </button>
-              )}
-            </div>
-          ))}
+          {list.map((e) =>
+            !p.mine && p.canEdit ? (
+              <EntryItem key={e.id} entry={e} editable deletable={false} />
+            ) : (
+              <div key={e.id} className={`${s.li} ${s.liRow}`}>
+                <span className={s.etx}>{e.content}</span>
+                {adminDelete && (
+                  <button
+                    type='button'
+                    className={s.iconBtn}
+                    title='이 기록 삭제'
+                    onClick={() => removeEntry(e.id)}
+                    disabled={delEntry.isPending}
+                  >
+                    <Trash2 className={`${s.iconSm} ${s.dangerText}`} />
+                  </button>
+                )}
+              </div>
+            ),
+          )}
         </div>
       ))}
       {periodEdit && (

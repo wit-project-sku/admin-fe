@@ -6,7 +6,16 @@ import r from './RecordTab.module.css';
 import s from './worknote.module.css';
 
 /** 업무 기록 한 덩이 — 기록 탭에서는 수정 버튼이 늘 보이고, 누르면 그 자리에서 고친다. */
-export default function EntryItem({ entry, editable = false }: { entry: WnEntry; editable?: boolean }) {
+export default function EntryItem({
+  entry,
+  editable = false,
+  deletable = editable,
+}: {
+  entry: WnEntry;
+  editable?: boolean;
+  /** 수정 중 '지우기' — 기본은 수정과 같다. 최고관리자가 남의 기록을 고칠 때는 지우기 없음 */
+  deletable?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(entry.content);
   const [err, setErr] = useState('');
@@ -78,15 +87,17 @@ export default function EntryItem({ entry, editable = false }: { entry: WnEntry;
           </span>
         )}
         <span className={s.entEditF}>
-          <button
-            type='button'
-            className={`${s.btn} ${s.ghost} ${s.dangerText}`}
-            onClick={remove}
-            disabled={del.isPending}
-          >
-            <Trash2 className={s.icon} />
-            지우기
-          </button>
+          {deletable && (
+            <button
+              type='button'
+              className={`${s.btn} ${s.ghost} ${s.dangerText}`}
+              onClick={remove}
+              disabled={del.isPending}
+            >
+              <Trash2 className={s.icon} />
+              지우기
+            </button>
+          )}
           <span className={s.spacer} />
           <button type='button' className={s.btn} onClick={() => setEditing(false)}>
             취소
