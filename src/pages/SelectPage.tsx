@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, LayoutDashboard, NotebookPen } from 'lucide-react';
 import { isStaffRole, useGetMe } from '../hooks/auth-api/useGetMe';
 import { longDate, todayKst } from '../features/worknote/worknoteDates';
+import LogoutButton from '../components/common/LogoutButton';
 import styles from './SelectPage.module.css';
 
 /** 로그인 뒤 선택 화면 — 직원 계정만. 입점사는 고를 것이 하나라 바로 대시보드로 간다. */
@@ -22,6 +23,7 @@ export default function SelectPage() {
           <span className={styles.avatar}>{name.slice(0, 1)}</span>
           <span>{name}</span>
         </div>
+        <LogoutButton />
       </div>
       <div className={styles.wrap}>
         <h1>어디로 갈까요</h1>
