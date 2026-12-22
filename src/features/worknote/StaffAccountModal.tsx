@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, Trash2, X } from 'lucide-react';
 import { ROLE_SUPER_ADMIN } from '../../hooks/auth-api/useGetMe';
 import { useDeleteUser } from '../../hooks/user-api/useDeleteUser';
 import type { UserListItem } from '../../hooks/user-api/useGetUsers';
@@ -8,7 +8,10 @@ import {
   useStaffProfile,
   useUpdateStaffHr,
   useUpdateStaffProfile,
+  TEAM_LABEL,
+  TEAMS,
   type StaffProfile,
+  type Team,
 } from '../../hooks/user-api/useStaffProfile';
 import { worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import { normalizePhone } from '@/utils/normalizePhone';
@@ -92,8 +95,14 @@ export default function StaffAccountModal({ user, meId, onClose }: Props) {
             (editHr ? (
               <HrForm d={p} onDone={() => setEditHr(false)} />
             ) : (
-              <Sec title='회사 정보' onEdit={() => setEditHr(true)}>
+              <Sec title='회사 정보' todo={!p.team} onEdit={() => setEditHr(true)}>
                 <div className={m.grid}>
+                  <F
+                    label='소속 팀'
+                    v={
+                      p.team ? (TEAM_LABEL[p.team as Team] ? `${p.team}(${TEAM_LABEL[p.team as Team]})` : p.team) : null
+                    }
+                  />
                   <F label='직위' v={p.position} />
                   <F label='입사일' v={dotDate(p.joinedOn)} num />
                 </div>
@@ -139,14 +148,15 @@ export default function StaffAccountModal({ user, meId, onClose }: Props) {
 
 function HrForm({ d, onDone }: { d: StaffProfile; onDone: () => void }) {
   const { mutateAsync, isPending } = useUpdateStaffHr();
-  const [v, setV] = useState({ position: d.position ?? '', joinedOn: d.joinedOn ?? '' });
+  const [v, setV] = useState({ team: d.team ?? '', position: d.position ?? '', joinedOn: d.joinedOn ?? '' });
   const [err, setErr] = useState('');
   const save = async () => {
     setErr('');
+    if (!v.team.trim()) return setErr('소속 팀을 골라 주세요');
     try {
       await mutateAsync({
         userId: d.userId,
-        body: { ...v, employeeNo: d.employeeNo ?? '', joinedOn: v.joinedOn || null },
+        body: { ...v, team: v.team.trim() || null, employeeNo: d.employeeNo ?? '', joinedOn: v.joinedOn || null },
       });
       onDone();
     } catch (e) {
@@ -156,6 +166,12 @@ function HrForm({ d, onDone }: { d: StaffProfile; onDone: () => void }) {
   return (
     <EditSec title='회사 정보' onCancel={onDone} onSave={save} busy={isPending} err={err}>
       <div className={m.grid}>
+        <div className={m.f}>
+          <span className={m.fl}>
+            소속 팀 <span className={a.req}>*</span>
+          </span>
+          <TeamSelect value={v.team} onChange={(team) => setV({ ...v, team })} />
+        </div>
         <label className={m.f}>
           <span className={m.fl}>직위</span>
           <input
@@ -179,5 +195,92 @@ function HrForm({ d, onDone }: { d: StaffProfile; onDone: () => void }) {
         </label>
       </div>
     </EditSec>
+  );
+}
+
+/** 소속 팀 고르기 — 누르면 펼쳐지는 메뉴(캘린더 보기 메뉴와 같은 모양). 목록에 없으면 직접 입력 */
+function TeamSelect({ value, onChange }: { value: string; onChange: (t: string) => void }) {
+  const known = (TEAMS as string[]).includes(value);
+  const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(!!value && !known);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  const label = (t: string) => (t ? (TEAM_LABEL[t as Team] ? `${t}(${TEAM_LABEL[t as Team]})` : t) : '팀을 고르세요');
+  const pick = (t: string) => {
+    setTyping(false);
+    onChange(t);
+    setOpen(false);
+  };
+  return (
+    <div className={a.teamSel} ref={box}>
+      {typing ? (
+        <div className={a.teamType}>
+          <input
+            className={s.input}
+            autoFocus
+            maxLength={10}
+            placeholder='팀 이름 (예: HR)'
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <button type='button' className={a.teamOpen} title='목록에서 고르기' onClick={() => setOpen(!open)}>
+            <ChevronDown className={s.icon} />
+          </button>
+        </div>
+      ) : (
+        <button
+          type='button'
+          className={`${s.input} ${a.teamBtn} ${value ? '' : a.teamNone}`}
+          aria-haspopup='listbox'
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <span>{label(value)}</span>
+          <ChevronDown className={s.icon} />
+        </button>
+      )}
+      {open && (
+        <div className={a.teamMenu} role='listbox'>
+          {TEAMS.map((t) => (
+            <button
+              key={t}
+              type='button'
+              role='option'
+              aria-selected={!typing && t === value}
+              className={!typing && t === value ? a.teamOn : ''}
+              onClick={() => pick(t)}
+            >
+              <span className={a.teamChk}>{!typing && t === value && <Check className={s.iconSm} />}</span>
+              {label(t)}
+            </button>
+          ))}
+          <hr />
+          <button
+            type='button'
+            role='option'
+            aria-selected={typing}
+            className={typing ? a.teamOn : ''}
+            onClick={() => {
+              if (!typing) onChange('');
+              setTyping(true);
+              setOpen(false);
+            }}
+          >
+            <span className={a.teamChk}>{typing && <Check className={s.iconSm} />}</span>
+            직접 입력
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

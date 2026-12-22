@@ -49,10 +49,11 @@ export function ScheduleTag({ p }: { p: WnProject }) {
 }
 
 /** 우선순위 태그 — 긴급·우선·보통·여유 모두 늘 보인다 */
-export function PriorityChip({ priority }: { priority: Priority }) {
+export function PriorityChip({ priority, team }: { priority: Priority; team?: string | null }) {
+  const label = team ? `${PRIORITY_LABEL[priority]}=${team}` : PRIORITY_LABEL[priority];
   return (
-    <span className={`${s.prio} ${s[`prio_${priority}`]}`} title={`우선순위 ${PRIORITY_LABEL[priority]}`}>
-      {PRIORITY_LABEL[priority]}
+    <span className={`${s.prio} ${s[`prio_${priority}`]}`} title={`우선순위 ${label}`}>
+      {label}
     </span>
   );
 }
