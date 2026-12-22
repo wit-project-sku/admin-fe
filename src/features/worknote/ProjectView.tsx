@@ -13,6 +13,7 @@ import {
 import { dayLabel, fmtMd } from './worknoteDates';
 import { PriorityChip, Progress, ProgressBar, ProjectTitle } from './worknoteDisplay';
 import { groupByDate, STATUS_LABEL } from './worknoteFormat';
+import { Participants } from './PeoplePicker';
 import s from './worknote.module.css';
 
 /**
@@ -139,6 +140,12 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
           업무 기록<b className={s.num}>{entries.length}건</b>
         </div>
       </div>
+      <Participants
+        ownerName={p.ownerName}
+        ownerTitleName={p.titleName}
+        members={p.members ?? []}
+        assignedByName={p.assignedByName}
+      />
       {periodChanges.length > 0 && (
         <div className={s.history}>
           <span className={s.historyH}>기간 변경 이력</span>

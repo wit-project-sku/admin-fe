@@ -15,6 +15,10 @@ export type WnProject = {
   /** 담당 소속 팀 코드(DEV·SO·PD). 안 정했으면 null */
   ownerTeam?: string | null;
   title: string;
+  /** 공동 작업자(담당 빼고) — 보기만 한다. 기록·진행률·수정은 담당만 */
+  members?: WnPerson[];
+  /** 최고관리자가 담당을 정해 만든 프로젝트면 그 사람 이름 */
+  assignedByName?: string | null;
   approval: Approval;
   /** 거절 사유(거절됐을 때만) */
   rejectReason: string | null;
@@ -74,6 +78,9 @@ export type WnPeriodChange = {
   toStart: string;
   toEnd: string;
 };
+
+/** 사람 고르기용 — 제목엔 titleName(닉네임, 없으면 이름) */
+export type WnPerson = { userId: number; name: string; titleName: string };
 
 export type WnProjectDetail = { project: WnProject; entries: WnEntry[]; periodChanges: WnPeriodChange[] };
 

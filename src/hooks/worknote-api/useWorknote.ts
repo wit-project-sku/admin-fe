@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { isAxiosError } from 'axios';
 import { APIService } from '../../utils/axios';
 import type {
+  WnPerson,
   Priority,
   ProjectStatus,
   WnEnvelope,
@@ -74,6 +75,14 @@ export const usePendingProjects = (enabled: boolean) =>
     enabled,
   });
 
+/** 공동 작업자·담당 고르기용 — 사용 중인 계정 전체(팀원도 부른다) */
+export const usePeople = () =>
+  useQuery({
+    queryKey: [...WN, 'people'],
+    queryFn: () => data(api.get<WnEnvelope<WnPerson[]>>('/people')),
+    staleTime: 60_000,
+  });
+
 export const useMembers = () =>
   useQuery({
     queryKey: [...WN, 'members'],
@@ -93,7 +102,16 @@ const useWnMutation = <V, R>(fn: (v: V) => Promise<R>) => {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: WN }) });
 };
 
-export type ProjectBody = { title: string; startDate: string; endDate: string; priority: Priority };
+export type ProjectBody = {
+  title: string;
+  startDate: string;
+  endDate: string;
+  priority: Priority;
+  /** 담당 — 최고관리자만 남을 정한다. 없으면 나 */
+  ownerId?: number;
+  /** 공동 작업자(담당 빼고) */
+  memberIds?: number[];
+};
 
 export const useCreateProject = () =>
   useWnMutation((body: ProjectBody) => data(api.post<WnEnvelope<WnProject>>('/projects', body)));

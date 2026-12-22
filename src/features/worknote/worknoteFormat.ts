@@ -24,7 +24,21 @@ export const toneOf = (p: WnProject, today: string): Tone => {
 export const titleText = (name: string | null, title: string) => `W)WIT=${name ?? '알 수 없음'}>${title}`;
 
 /** 프로젝트 제목에 쓰는 담당 이름 — 닉네임, 없으면 이름(옛 서버 응답엔 titleName 이 없다) */
-export const ownerTitle = (p: { titleName?: string | null; ownerName: string | null }) => p.titleName ?? p.ownerName;
+export const ownerTitle = (p: {
+  titleName?: string | null;
+  ownerName: string | null;
+  members?: { titleName: string }[];
+}) => {
+  const name = p.titleName ?? p.ownerName;
+  return name == null ? null : name + withText(p.members);
+};
+
+/** 공동 작업자 — '(with JON)', 둘 이상이면 '(with JON 외 1명)'. 없으면 빈 글자 */
+export const withText = (members?: { titleName: string }[]) => {
+  if (!members?.length) return '';
+  const [first, ...rest] = members;
+  return `(with ${first.titleName}${rest.length ? ` 외 ${rest.length}명` : ''})`;
+};
 
 /** 날짜별로 묶는다 — 들어온 순서를 지킨다 */
 export const groupByDate = (entries: WnEntry[]) => {
