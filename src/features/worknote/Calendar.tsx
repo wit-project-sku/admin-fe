@@ -147,7 +147,7 @@ function Lanes({
                   onClick={() => onOpen(p.id)}
                 >
                   <span className={c.fill} style={{ width: `${p.progress}%` }} />
-                  <PriorityChip priority={p.priority} />
+                  <PriorityChip priority={p.priority} team={p.ownerTeam} />
                   <span className={c.bt}>{name}</span>
                   <span className={`${c.bp} ${s.num}`}>
                     {sch?.tone === 'On' && p.endDate <= days[b] ? sch.text : `${p.progress}%`}

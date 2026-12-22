@@ -12,6 +12,8 @@ export type WnProject = {
   ownerName: string | null;
   /** 제목에 쓰는 담당 이름 'W)WIT=<이것>>제목' — 닉네임, 없으면 이름. 계정 목록에 없으면 null */
   titleName: string | null;
+  /** 담당 소속 팀 코드(DEV·SO·PD). 안 정했으면 null */
+  ownerTeam?: string | null;
   title: string;
   approval: Approval;
   /** 거절 사유(거절됐을 때만) */

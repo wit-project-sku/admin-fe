@@ -83,6 +83,7 @@ export default function AccountsTab() {
             <th>이름</th>
             <th style={{ width: 150 }}>아이디(사번)</th>
             <th style={{ width: 100 }}>권한</th>
+            <th style={{ width: 110 }}>소속 팀</th>
             <th style={{ width: 110 }}>직위</th>
             <th style={{ width: 150 }}>전화번호</th>
             <th style={{ width: 120 }}>입사일</th>
@@ -112,6 +113,7 @@ export default function AccountsTab() {
                   {u.role === ROLE_SUPER_ADMIN ? '최고관리자' : u.role === 'ROLE_ADMIN' ? '관리자' : '팀원'}
                 </span>
               </td>
+              <td>{info.get(u.userId)?.team ?? <span className={s.note}>—</span>}</td>
               <td>{info.get(u.userId)?.position ?? <span className={s.note}>—</span>}</td>
               <td className={s.num}>{u.phoneNumber ? normalizePhone(u.phoneNumber) : '—'}</td>
               <td className={s.num}>{dotDate(info.get(u.userId)?.joinedOn) ?? '—'}</td>
@@ -122,7 +124,7 @@ export default function AccountsTab() {
           ))}
           {!isLoading && list.length === 0 && (
             <tr>
-              <td colSpan={7} className={s.note}>
+              <td colSpan={8} className={s.note}>
                 {q ? '찾은 계정이 없습니다' : '계정이 없습니다'}
               </td>
             </tr>

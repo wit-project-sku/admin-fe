@@ -23,6 +23,8 @@ export type StaffProfile = {
   phoneNumber: string | null;
   employeeNo: string | null;
   position: string | null;
+  /** 소속 팀 — 관리자·최고관리자가 정한다. 목록(DEV·SO·PD) 말고 직접 쓴 값도 온다. 안 정했으면 null */
+  team: string | null;
   /** yyyy-MM-dd */
   joinedOn: string | null;
   /** yyyy-MM-dd */
@@ -59,6 +61,7 @@ export type StaffProfileSummary = {
   name: string;
   employeeNo: string | null;
   position: string | null;
+  team: string | null;
   joinedOn: string | null;
   filled: boolean;
   missing: string[];
@@ -85,7 +88,12 @@ export type MyProfileBody = Partial<
   >
 > & { educations?: StaffEducation[]; careers?: StaffCareer[] };
 
-export type StaffHrBody = { employeeNo: string; position: string; joinedOn: string | null };
+export type StaffHrBody = { employeeNo: string; position: string; team: string | null; joinedOn: string | null };
+
+/** 소속 팀 — 캘린더 우선순위 라벨에 '긴급=SO' 로 붙는다 */
+export type Team = 'DEV' | 'SO' | 'PD';
+export const TEAM_LABEL: Record<Team, string> = { DEV: '개발팀', SO: '운영팀', PD: '기획디자인팀' };
+export const TEAMS: Team[] = ['DEV', 'SO', 'PD'];
 
 type Envelope<T> = { data: T };
 const KEY = ['staff-profile'] as const;

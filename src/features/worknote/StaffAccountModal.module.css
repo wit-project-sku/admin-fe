@@ -48,3 +48,97 @@
 .gap {
   margin-top: 12px;
 }
+
+/* 소속 팀 고르기 — 캘린더 보기 메뉴(.vmMenu)와 같은 모양 */
+.teamSel {
+  position: relative;
+}
+.teamBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.teamNone {
+  color: var(--text-muted);
+}
+.teamMenu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.12);
+  padding: 4px;
+}
+.teamMenu button {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.teamMenu button:hover {
+  background: var(--bg-muted);
+}
+.teamOn {
+  background: #eff6ff !important;
+  color: var(--accent) !important;
+}
+.teamChk {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.teamMenu hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 4px 0;
+}
+/* 직접 입력 — 입력칸 오른쪽 화살표로 다시 목록을 연다 */
+.teamType {
+  position: relative;
+}
+.teamType input {
+  width: 100%;
+  padding-right: 40px;
+}
+.teamOpen {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.teamOpen:hover {
+  background: var(--bg-muted);
+}
+/* 필수 칸 표시 */
+.req {
+  color: var(--danger, #dc2626);
+}
