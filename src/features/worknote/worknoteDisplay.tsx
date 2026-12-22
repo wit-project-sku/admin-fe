@@ -32,14 +32,14 @@ export function ApprovalChip({ p }: { p: WnProject }) {
   );
 }
 
-/** 일정 — 진행 중이면 '+N일 지연'(보류는 세지 않음), 완료면 '-N일 조기 완료'·'+N일 지연 완료'·'끝일에 완료' (업무일) */
+/** 일정 — 진행 중이면 '+N일 지연'(보류는 세지 않음), 완료면 '완료(-N일 단축)'·'완료(+N일 지연)'·'완료' (업무일) */
 export function scheduleText(p: WnProject): { text: string; tone: 'Delay' | 'Early' | 'Late' | 'On' } | null {
   if (p.status !== 'DONE') return p.delayDays > 0 ? { text: `+${p.delayDays}일 지연`, tone: 'Delay' } : null;
   const d = p.doneDiffDays;
   if (d == null) return null;
-  if (d > 0) return { text: `-${d}일 조기 완료`, tone: 'Early' };
-  if (d < 0) return { text: `+${-d}일 지연 완료`, tone: 'Late' };
-  return { text: '끝일에 완료', tone: 'On' };
+  if (d > 0) return { text: `완료(-${d}일 단축)`, tone: 'Early' };
+  if (d < 0) return { text: `완료(+${-d}일 지연)`, tone: 'Late' };
+  return { text: '완료', tone: 'On' };
 }
 
 export function ScheduleTag({ p }: { p: WnProject }) {

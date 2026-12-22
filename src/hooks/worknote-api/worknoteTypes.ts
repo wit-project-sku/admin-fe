@@ -26,7 +26,7 @@ export type WnProject = {
   delayDays: number;
   /** 완료한 날(완료 상태일 때만) */
   doneOn: string | null;
-  /** 끝일과 견준 완료 — 양수 = 며칠 일찍, 음수 = 며칠 늦게, 0 = 끝일에 완료(업무일 기준) */
+  /** 끝일과 견준 완료 — 양수 = 며칠 일찍, 음수 = 며칠 늦게, 0 = 끝일에 완료 — 화면엔 '완료'(업무일 기준) */
   doneDiffDays: number | null;
   startDate: string;
   endDate: string;
