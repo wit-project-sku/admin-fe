@@ -3,6 +3,7 @@ import { Lock, Trash2 } from 'lucide-react';
 import { isWorknoteApprover, useGetMe } from '../../hooks/auth-api/useGetMe';
 import { useMyProfile } from '../../hooks/user-api/useStaffProfile';
 import {
+  usePeople,
   useCreateProject,
   useDeleteProject,
   useUpdateProject,
@@ -13,7 +14,8 @@ import { useHolidayMap } from './useHolidayMap';
 import WnModal from './WnModal';
 import { addDays, isOff } from './worknoteDates';
 import { Avatar } from './worknoteDisplay';
-import { ownerTitle, PRIORITIES, PRIORITY_LABEL, titleText } from './worknoteFormat';
+import { MembersPicker, OwnerSelect } from './PeoplePicker';
+import { PRIORITIES, PRIORITY_LABEL, titleText, withText } from './worknoteFormat';
 import s from './worknote.module.css';
 
 type Props = {
@@ -54,6 +56,17 @@ export default function ProjectFormModal({
   const [start, setStart] = useState(project?.startDate ?? today);
   const [end, setEnd] = useState(project?.endDate ?? addDays(today, 4));
   const [priority, setPriority] = useState<Priority>(project?.priority ?? 'MEDIUM');
+  const { data: people = [] } = usePeople();
+  const meId = me?.userId ?? 0;
+  // 담당 — 새로 만들 때 최고관리자만 남을 고른다. 고르지 않으면 나
+  const [ownerId, setOwnerId] = useState(project?.ownerId ?? meId);
+  const owner = ownerId || meId;
+  const [memberIds, setMemberIds] = useState<number[]>(project?.members?.map((m) => m.userId) ?? []);
+  const titleOf = (id: number) => {
+    const x = people.find((y) => y.userId === id);
+    return x ? x.titleName : id === meId ? myTitle : '';
+  };
+  const members = memberIds.filter((id) => id !== owner).map((id) => ({ titleName: titleOf(id) }));
   const hol = useHolidayMap(start || today, end || today);
   let bdays = 0;
   for (let d = start; start && end && d <= end && bdays < 1000; d = addDays(d, 1)) if (!isOff(d, hol)) bdays++;
@@ -68,7 +81,14 @@ export default function ProjectFormModal({
     if (!title.trim()) return setErr('프로젝트 이름을 적어 주세요');
     if (!start || !end) return setErr('시작일과 끝일은 꼭 정해야 합니다');
     if (end < start) return setErr('끝일이 시작일보다 빠릅니다');
-    const body = { title: title.trim(), startDate: start, endDate: end, priority };
+    const body = {
+      title: title.trim(),
+      startDate: start,
+      endDate: end,
+      priority,
+      memberIds: memberIds.filter((id) => id !== owner),
+      ...(project ? {} : { ownerId: owner }),
+    };
     try {
       if (project) {
         await update.mutateAsync({ id: project.id, body });
@@ -104,9 +124,30 @@ export default function ProjectFormModal({
       )}
       <div className={s.fGrid}>
         <span className={s.fL}>담당</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Avatar name={project?.ownerName ?? myName} />
-          <span>{project?.ownerName ?? myName}</span>
+        {!project && manager ? (
+          <div>
+            <OwnerSelect people={people} value={owner} meId={meId} onChange={setOwnerId} />
+            {owner !== meId && (
+              <p className={s.note}>담당이 기록·진행률을 적습니다. 최고관리자가 만들어 승인 없이 바로 시작합니다</p>
+            )}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Avatar name={project?.ownerName ?? myName} />
+            <span>{project?.ownerName ?? myName}</span>
+            {project?.assignedByName && <span className={s.note}>{project.assignedByName} 님이 지정</span>}
+          </div>
+        )}
+        <span className={s.fL}>공동 작업자</span>
+        <div>
+          <MembersPicker
+            people={people}
+            ownerId={owner}
+            value={memberIds}
+            disabled={periodOnly}
+            onChange={setMemberIds}
+          />
+          <p className={s.note}>프로젝트 수정 및 진행률 업데이트는 담당자만 할 수 있습니다.</p>
         </div>
         <label className={s.fL} htmlFor='wn-title'>
           프로젝트 이름
@@ -169,7 +210,13 @@ export default function ProjectFormModal({
       </div>
       <div className={s.fPreview}>
         <span className={s.note}>표시되는 제목</span>
-        <span className={s.ptitle}>{titleText(project ? ownerTitle(project) : myTitle, title || '프로젝트 이름')}</span>
+        <span className={s.ptitle}>
+          {titleText(
+            (project ? (project.titleName ?? project.ownerName ?? '') : owner === meId ? myTitle : titleOf(owner)) +
+              withText(members),
+            title || '프로젝트 이름',
+          )}
+        </span>
       </div>
       {err && <p className={s.fErr}>{err}</p>}
       <div className={s.modalF}>
