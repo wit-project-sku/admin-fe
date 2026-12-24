@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { ROLE_SUPER_ADMIN } from '../../hooks/auth-api/useGetMe';
 import { useMemberDetail, useMembers, worknoteErrorMessage } from '../../hooks/worknote-api/useWorknote';
 import type { WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import ProjectView from './ProjectView';
@@ -16,6 +17,10 @@ const byPeriod = (list: WnProject[]) =>
     (a, b) =>
       Number(b.status === 'IN_PROGRESS') - Number(a.status === 'IN_PROGRESS') || (a.endDate > b.endDate ? 1 : -1),
   );
+
+/** 최고관리자를 맨 위에, 나머지는 서버 순서(이름순) 그대로 */
+const superFirst = <T extends { role: string }>(list: T[]) =>
+  [...list].sort((a, b) => Number(b.role === ROLE_SUPER_ADMIN) - Number(a.role === ROLE_SUPER_ADMIN));
 
 /** 팀원별로 조회 — 표 + 오른쪽 패널(보기 전용). 맡은 프로젝트를 누르면 탭 이동 없이 창으로 연다. */
 export default function MembersTab() {
@@ -37,6 +42,7 @@ export default function MembersTab() {
         <thead>
           <tr>
             <th style={{ width: 140 }}>이름</th>
+            <th style={{ width: 80 }}>진행 중</th>
             <th>진행 중인 프로젝트</th>
             <th style={{ width: 100 }}>오늘 기록</th>
             <th style={{ width: 280 }}>마지막 기록</th>
@@ -45,12 +51,12 @@ export default function MembersTab() {
         <tbody>
           {isLoading && (
             <tr>
-              <td colSpan={4} className={s.note}>
+              <td colSpan={5} className={s.note}>
                 불러오는 중
               </td>
             </tr>
           )}
-          {data?.members.map((row) => (
+          {superFirst(data?.members ?? []).map((row) => (
             <tr
               key={row.userId}
               className={`${s.rowClick} ${person === row.userId ? s.rowSel : ''}`}
@@ -62,35 +68,31 @@ export default function MembersTab() {
                   {row.name}
                 </div>
               </td>
+              <td className={s.num}>
+                {row.projects.length ? `${row.projects.length}개` : <span className={s.note}>–</span>}
+              </td>
               <td>
                 {row.projects.length === 0 ? (
                   <span className={s.note}>진행 중인 프로젝트 없음</span>
                 ) : (
                   <div className={m.pm}>
-                    {byPeriod(row.projects)
-                      .slice(0, 3)
-                      .map((p) => (
-                        <div
-                          key={p.id}
-                          className={m.pmR}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPm(p.id);
-                          }}
-                        >
-                          <span>
-                            <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} />
-                          </span>
-                          <span className={m.pmT}>{p.title}</span>
-                          <ProgressBar p={p} today={today} />
-                          <Progress p={p} today={today} />
-                        </div>
-                      ))}
-                    {row.projects.length > 3 && (
-                      <span className={s.note}>
-                        외 <span className={s.num}>{row.projects.length - 3}</span>개
-                      </span>
-                    )}
+                    {byPeriod(row.projects).map((p) => (
+                      <div
+                        key={p.id}
+                        className={m.pmR}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPm(p.id);
+                        }}
+                      >
+                        <span>
+                          <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} />
+                        </span>
+                        <span className={m.pmT}>{p.title}</span>
+                        <ProgressBar p={p} today={today} />
+                        <Progress p={p} today={today} />
+                      </div>
+                    ))}
                   </div>
                 )}
               </td>
@@ -109,7 +111,7 @@ export default function MembersTab() {
           ))}
           {data && data.members.length === 0 && (
             <tr>
-              <td colSpan={4} className={s.note}>
+              <td colSpan={5} className={s.note}>
                 팀원이 없습니다
               </td>
             </tr>
