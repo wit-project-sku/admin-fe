@@ -13,7 +13,7 @@ import {
   todayKst,
 } from './worknoteDates';
 import { PriorityChip, scheduleText } from './worknoteDisplay';
-import { ownerTitle, titleText } from './worknoteFormat';
+import { ownerTitle, priorityRank, titleText } from './worknoteFormat';
 import c from './Calendar.module.css';
 import s from './worknote.module.css';
 
@@ -30,7 +30,6 @@ type Props = {
 };
 
 const WD = ['월', '화', '수', '목', '금', '토', '일'];
-const PRO = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 } as const;
 const range = (a: string, b: string) => {
   const r: string[] = [];
   for (let d = a; d <= b; d = addDays(d, 1)) r.push(d);
@@ -57,7 +56,7 @@ function lanes(list: WnProject[], a: string, b: string) {
   const out: WnProject[][] = [];
   list
     .filter((p) => barEnd(p) >= a && p.startDate <= b)
-    .sort((x, y) => PRO[x.priority] - PRO[y.priority] || x.startDate.localeCompare(y.startDate))
+    .sort((x, y) => priorityRank(x) - priorityRank(y) || x.startDate.localeCompare(y.startDate))
     .forEach((p) => {
       let li = out.findIndex((l) => l.every((q) => barEnd(q) < p.startDate || q.startDate > barEnd(p)));
       if (li < 0) li = out.push([]) - 1;
@@ -147,7 +146,7 @@ function Lanes({
                   onClick={() => onOpen(p.id)}
                 >
                   <span className={c.fill} style={{ width: `${p.progress}%` }} />
-                  <PriorityChip priority={p.priority} team={p.ownerTeam} />
+                  <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} team={p.ownerTeam} />
                   <span className={c.bt}>{name}</span>
                   <span className={`${c.bp} ${s.num}`}>
                     {sch?.tone === 'On' && p.endDate <= days[b] ? sch.text : `${p.progress}%`}

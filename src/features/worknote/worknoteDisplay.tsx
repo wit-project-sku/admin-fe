@@ -1,12 +1,12 @@
 import type { Priority, ProjectStatus, WnProject } from '../../hooks/worknote-api/worknoteTypes';
 import { fmtMd } from './worknoteDates';
-import { ownerTitle, PRIORITY_LABEL, STATUS_LABEL, titleText, toneOf } from './worknoteFormat';
+import { ownerTitle, PRIORITY_LABEL, SCHEDULE_LABEL, STATUS_LABEL, titleText, toneOf } from './worknoteFormat';
 import s from './worknote.module.css';
 
 export function ProjectTitle({ p, withDuration = true }: { p: WnProject; withDuration?: boolean }) {
   return (
     <>
-      <PriorityChip priority={p.priority} />
+      <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} />
       <span className={s.ptitle} title={titleText(ownerTitle(p), p.title)} data-ptitle>
         W)WIT={ownerTitle(p) ?? '알 수 없음'}&gt;{p.title}
       </span>
@@ -48,11 +48,23 @@ export function ScheduleTag({ p }: { p: WnProject }) {
   return <span className={`${s.dTag} ${s[`dTag${t.tone}`]}`}>{t.text}</span>;
 }
 
-/** 우선순위 태그 — 긴급·우선·보통·여유 모두 늘 보인다 */
-export function PriorityChip({ priority, team }: { priority: Priority; team?: string | null }) {
-  const label = team ? `${PRIORITY_LABEL[priority]}=${team}` : PRIORITY_LABEL[priority];
+/** 우선순위 태그 — 긴급·우선·보통·여유 모두 늘 보인다. 일정이면 우선순위 대신 '일정' */
+export function PriorityChip({
+  priority,
+  scheduleItem,
+  team,
+}: {
+  priority: Priority;
+  scheduleItem?: boolean;
+  team?: string | null;
+}) {
+  const name = scheduleItem ? SCHEDULE_LABEL : PRIORITY_LABEL[priority];
+  const label = team ? `${name}=${team}` : name;
   return (
-    <span className={`${s.prio} ${s[`prio_${priority}`]}`} title={`우선순위 ${label}`}>
+    <span
+      className={`${s.prio} ${scheduleItem ? s.prio_SCHEDULE : s[`prio_${priority}`]}`}
+      title={scheduleItem ? label : `우선순위 ${label}`}
+    >
       {label}
     </span>
   );

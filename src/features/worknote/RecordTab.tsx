@@ -17,14 +17,13 @@ import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
 import { dayLabel, fmtMd, todayKst } from './worknoteDates';
 import { Progress, ProgressBar, ProjectTitle, Range } from './worknoteDisplay';
-import { groupByDate, STATUS_LABEL } from './worknoteFormat';
+import { groupByDate, priorityRank, STATUS_LABEL } from './worknoteFormat';
 import r from './RecordTab.module.css';
 import s from './worknote.module.css';
 
 type FormState = { mode: 'new' } | { mode: 'edit'; id: number } | null;
 const ORDER: ProjectStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'DONE'];
 const approved = (x: WnProject) => x.approval === 'APPROVED';
-const PRO = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 const STEPS = Array.from({ length: 11 }, (_, i) => i * 10);
 
 /** 진행률 직접 입력 — 업무 기록과 무관하게 담당자가 판단해 10% 단위로 고친다 */
@@ -77,7 +76,7 @@ export default function RecordTab() {
     st,
     list: all
       .filter((x) => approved(x) && x.status === st)
-      .sort((a, b) => PRO[a.priority] - PRO[b.priority] || (a.endDate < b.endDate ? -1 : 1)),
+      .sort((a, b) => priorityRank(a) - priorityRank(b) || (a.endDate < b.endDate ? -1 : 1)),
   }));
 
   // 고른 프로젝트가 목록에 없으면 진행 중 첫 번째로

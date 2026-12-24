@@ -36,6 +36,8 @@ export type WnProject = {
   endDate: string;
   status: ProjectStatus;
   priority: Priority;
+  /** 일정(이미 정해진 일정) — 우선순위 대신 '일정'으로 표시하고 캘린더 맨 위에 놓는다. 옛 서버 응답엔 없다 */
+  scheduleItem?: boolean;
   /** 내가 담당인지 */
   mine: boolean;
   /** 담당 계정이 삭제됐는지 */

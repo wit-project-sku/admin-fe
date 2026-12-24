@@ -79,7 +79,7 @@ export default function MembersTab() {
                           }}
                         >
                           <span>
-                            <PriorityChip priority={p.priority} />
+                            <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} />
                           </span>
                           <span className={m.pmT}>{p.title}</span>
                           <ProgressBar p={p} today={today} />

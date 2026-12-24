@@ -61,7 +61,7 @@ function Row({ p }: { p: WnProject }) {
   return (
     <li className={b.row}>
       <div className={b.main}>
-        <PriorityChip priority={p.priority} />
+        <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} />
         <span className={s.ptitle}>{titleText(ownerTitle(p), p.title)}</span>
         <span className={`${s.note} ${s.num}`}>
           {fmtMd(p.startDate)} – {fmtMd(p.endDate)} · 업무일 {p.businessDays}일
