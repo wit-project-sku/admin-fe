@@ -107,6 +107,8 @@ export type ProjectBody = {
   startDate: string;
   endDate: string;
   priority: Priority;
+  /** 일정 — 최고관리자만 보낸다(다른 사람이 바꾸려 하면 서버가 403). 일정이면 서버가 우선순위를 보통으로 둔다 */
+  scheduleItem?: boolean;
   /** 담당 — 최고관리자만 남을 정한다. 없으면 나 */
   ownerId?: number;
   /** 공동 작업자(담당 빼고) */

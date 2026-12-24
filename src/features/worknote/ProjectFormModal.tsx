@@ -15,7 +15,7 @@ import WnModal from './WnModal';
 import { addDays, isOff } from './worknoteDates';
 import { Avatar } from './worknoteDisplay';
 import { MembersPicker, OwnerSelect } from './PeoplePicker';
-import { PRIORITIES, PRIORITY_LABEL, titleText, withText } from './worknoteFormat';
+import { PRIORITIES, PRIORITY_LABEL, SCHEDULE_LABEL, titleText, withText } from './worknoteFormat';
 import s from './worknote.module.css';
 
 type Props = {
@@ -56,6 +56,8 @@ export default function ProjectFormModal({
   const [start, setStart] = useState(project?.startDate ?? today);
   const [end, setEnd] = useState(project?.endDate ?? addDays(today, 4));
   const [priority, setPriority] = useState<Priority>(project?.priority ?? 'MEDIUM');
+  // 일정 — 우선순위 자리에 함께 두고 최고관리자만 고른다. 고르면 우선순위는 쓰지 않는다(서버가 보통으로 저장)
+  const [scheduleItem, setScheduleItem] = useState(project?.scheduleItem ?? false);
   const { data: people = [] } = usePeople();
   const meId = me?.userId ?? 0;
   // 담당 — 새로 만들 때 최고관리자만 남을 고른다. 고르지 않으면 나
@@ -86,6 +88,7 @@ export default function ProjectFormModal({
       startDate: start,
       endDate: end,
       priority,
+      ...(manager ? { scheduleItem } : {}),
       memberIds: memberIds.filter((id) => id !== owner),
       ...(project ? {} : { ownerId: owner }),
     };
@@ -198,14 +201,31 @@ export default function ProjectFormModal({
               <button
                 key={pr}
                 type='button'
-                className={pr === priority ? s.on : ''}
-                disabled={periodOnly}
-                onClick={() => setPriority(pr)}
+                className={!scheduleItem && pr === priority ? s.on : ''}
+                disabled={periodOnly || (scheduleItem && !manager)}
+                onClick={() => {
+                  setPriority(pr);
+                  setScheduleItem(false);
+                }}
               >
                 {PRIORITY_LABEL[pr]}
               </button>
             ))}
+            {(manager || scheduleItem) && (
+              <>
+                <span className={s.segDiv} aria-hidden />
+                <button
+                  type='button'
+                  className={scheduleItem ? s.on : ''}
+                  disabled={periodOnly || !manager}
+                  onClick={() => setScheduleItem(true)}
+                >
+                  {SCHEDULE_LABEL}
+                </button>
+              </>
+            )}
           </div>
+          {manager && <p className={s.fHint}>"일정"을 선택하면 캘린더에서 최상단에 노출됩니다.</p>}
         </div>
       </div>
       <div className={s.fPreview}>

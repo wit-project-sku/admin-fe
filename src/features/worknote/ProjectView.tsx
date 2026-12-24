@@ -58,7 +58,7 @@ export default function ProjectView({ id, today, onClose }: { id: number; today:
         <span className={`${s.chip} ${s[`chipSt_${p.status}`]}`} style={{ marginLeft: 0 }}>
           {STATUS_LABEL[p.status]}
         </span>
-        <PriorityChip priority={p.priority} />
+        <PriorityChip priority={p.priority} scheduleItem={p.scheduleItem} />
         <span className={s.spacer} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {p.mine && (

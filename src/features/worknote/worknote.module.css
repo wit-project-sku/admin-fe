@@ -151,6 +151,12 @@
   border-color: #16a34a;
   color: #fff;
 }
+/* 일정 — 우선순위가 아닌 정해진 일정. 우선순위 네 색과 겹치지 않는 보라(흰 글자 명암비 5.7) */
+.prio_SCHEDULE {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #fff;
+}
 /* 노랑 위 흰 글자는 안 읽혀 진한 갈색 */
 .prio_LOW {
   background: #facc15;
@@ -405,6 +411,18 @@
 .segDark button.on {
   background: var(--text-primary);
   color: #fff;
+}
+.segDiv {
+  align-self: center;
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: #d1d5db;
+}
+.fHint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 /* 머리줄 */

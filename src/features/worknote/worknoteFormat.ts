@@ -9,6 +9,12 @@ export const STATUSES: ProjectStatus[] = ['IN_PROGRESS', 'ON_HOLD', 'DONE'];
 
 export const PRIORITY_LABEL: Record<Priority, string> = { URGENT: '긴급', HIGH: '우선', MEDIUM: '보통', LOW: '여유' };
 export const PRIORITIES: Priority[] = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
+/** 우선순위 자리에 함께 놓는 '일정' — 고르면 우선순위 대신 이 이름으로 보인다 */
+export const SCHEDULE_LABEL = '일정';
+/** 정렬 — 일정 먼저, 그다음 긴급 · 우선 · 보통 · 여유 */
+const PRIORITY_RANK: Record<Priority, number> = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+export const priorityRank = (p: { priority: Priority; scheduleItem?: boolean }) =>
+  p.scheduleItem ? -1 : PRIORITY_RANK[p.priority];
 
 export type Tone = 'ok' | 'soon' | 'over' | 'idle' | 'done';
 
