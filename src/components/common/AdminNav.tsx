@@ -333,6 +333,17 @@ const KIOSK_CONTENT_GROUP: NavGroupDef = {
         </svg>
       ),
     },
+    {
+      label: '틀린그림찾기 관리',
+      path: '/admin/spot-difference',
+      icon: (
+        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+          <rect x='3' y='4' width='7' height='16' rx='1' />
+          <rect x='14' y='4' width='7' height='16' rx='1' />
+          <circle cx='17.5' cy='12' r='1.5' />
+        </svg>
+      ),
+    },
   ],
 };
 

@@ -14,6 +14,7 @@ const ProductManagePage = lazy(() => import('@pages/ProductManagePage'));
 const ShopsManagePage = lazy(() => import('@pages/ShopsManagePage'));
 const BannerManagePage = lazy(() => import('@pages/BannerManagePage'));
 const BackgroundManagePage = lazy(() => import('@pages/BackgroundManagePage'));
+const PuzzleManagePage = lazy(() => import('@pages/PuzzleManagePage'));
 const DonationManagePage = lazy(() => import('@pages/DonationManagePage'));
 const DonationDashboardPage = lazy(() => import('@pages/DonationDashboardPage'));
 const PaymentManagePage = lazy(() => import('@pages/PaymentManagePage'));
@@ -190,6 +191,7 @@ export default function AppRouter() {
             <Route path="shops" element={<ShopsManagePage />} />
             <Route path="banners" element={<BannerManagePage />} />
             <Route path="backgrounds" element={<BackgroundManagePage />} />
+            <Route path="spot-difference" element={<PuzzleManagePage />} />
             <Route path="kiosk-banners" element={<Navigate to="/admin/banners" replace />} />
             <Route path="donations" element={<Navigate to="/admin/donations/dashboard" replace />} />
             <Route path="donations/dashboard" element={<DonationDashboardPage />} />
