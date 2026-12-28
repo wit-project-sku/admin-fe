@@ -4,6 +4,7 @@ import type { MonthlyShootingSort } from '../../hooks/dashboard-api/useGetMonthl
 import s from '@pages/ReportsPage.module.css';
 import { KioskColumnHeader } from './KioskColumnHeader';
 import { REPORT_MESSAGES } from './reportMessages';
+import { ShotCount } from './ShotCount';
 
 type MonthlyShootingReportTableProps = {
   rows: Record<string, string | number>[];
@@ -97,14 +98,14 @@ export function MonthlyShootingReportTable({
                   <td className={`${shared.td} ${shared.tdBold} ${s.shootingTimeCol}`}>{row.month}</td>
                   {kioskNames.map((name) => (
                     <td key={name} className={`${shared.td} ${shared.tdMuted} ${s.kioskTd}`}>
-                      {(row[name] ?? 0).toLocaleString()}
+                      <ShotCount row={row} kioskName={name} />
                     </td>
                   ))}
                   <td
                     className={`${shared.td} ${shared.tdRight} ${shared.tdBold}`}
                     style={{ background: '#eff6ff', color: '#2563eb' }}
                   >
-                    {Number(row.total).toLocaleString()}
+                    <ShotCount row={row} />
                   </td>
                 </tr>
               ))
