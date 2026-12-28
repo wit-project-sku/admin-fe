@@ -4,6 +4,7 @@ import s from '@pages/ReportsPage.module.css';
 import { KioskColumnHeader } from './KioskColumnHeader';
 import { REPORT_MESSAGES } from './reportMessages';
 import { ReportDateRangeFilterCard } from './ReportDateRangeFilterCard';
+import { ShotCount } from './ShotCount';
 
 type DailyShootingReportPanelProps = {
   dateDraft: { start: string; end: string };
@@ -105,14 +106,14 @@ export function DailyShootingReportPanel({
                     <td className={`${shared.td} ${shared.tdBold} ${s.shootingTimeCol}`}>{row.date}</td>
                     {kioskNames.map((name) => (
                       <td key={name} className={`${shared.td} ${shared.tdMuted} ${s.kioskTd}`}>
-                        {row[name] ?? 0}
+                        <ShotCount row={row} kioskName={name} />
                       </td>
                     ))}
                     <td
                       className={`${shared.td} ${shared.tdRight} ${shared.tdBold}`}
                       style={{ background: '#eff6ff', color: '#2563eb' }}
                     >
-                      {row.total}
+                      <ShotCount row={row} />
                     </td>
                   </tr>
                 ))}

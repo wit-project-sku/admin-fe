@@ -2,7 +2,7 @@ import { APIService } from '../../utils/axios';
 import { getStatsChannel, statsChannelLabel, type StatsChannel } from '@/stores/statsChannelStore';
 import { downloadXlsx, type XlsxColumn } from '../../utils/xlsxExport';
 import type { MonthlyShootingSort } from '../../hooks/dashboard-api/useGetMonthlyShootingStats';
-import { buildShootingStatsTableModel } from './shootingStatsMappers';
+import { AUTO_TOTAL_KEY, autoKey, buildShootingStatsTableModel } from './shootingStatsMappers';
 
 type Row = Record<string, string | number>;
 
@@ -11,12 +11,29 @@ function channelSuffix(channel: StatsChannel): string {
   return channel === 'KIOSK' ? '' : `_${statsChannelLabel(channel).replace(/\s+/g, '')}`;
 }
 
-/** 시간열 + 지점(키오스크)별 열 + 합계 열 정의. */
-export function buildColumns(timeKey: 'month' | 'date', timeHeader: string, kioskNames: string[]): XlsxColumn<Row>[] {
+/**
+ * 시간열 + 지점(키오스크)별 열 + 합계 열 정의.
+ * `rows` 를 주면 자동 촬영이 있는 지점만 '방문객'·'자동' 열을 맨 뒤에 덧붙인다(기존 열 순서는 그대로).
+ */
+export function buildColumns(
+  timeKey: 'month' | 'date',
+  timeHeader: string,
+  kioskNames: string[],
+  rows: Row[] = [],
+): XlsxColumn<Row>[] {
+  const split = (label: string, totalKey: string, auto: string): XlsxColumn<Row>[] =>
+    rows.some((r) => Number(r[auto] ?? 0) > 0)
+      ? [
+          { header: `${label} 방문객`, value: (r) => Number(r[totalKey] ?? 0) - Number(r[auto] ?? 0), width: 14 },
+          { header: `${label} 자동`, value: (r) => r[auto] ?? 0, width: 14 },
+        ]
+      : [];
   return [
     { header: timeHeader, value: (r) => String(r[timeKey] ?? ''), width: 12 },
     ...kioskNames.map<XlsxColumn<Row>>((k) => ({ header: k, value: (r) => r[k] ?? 0, width: 12 })),
     { header: '합계', value: (r) => r.total ?? 0, width: 10 },
+    ...split('합계', 'total', AUTO_TOTAL_KEY),
+    ...kioskNames.flatMap((k) => split(k, k, autoKey(k))),
   ];
 }
 
@@ -35,7 +52,7 @@ export async function downloadMonthlyShootingXlsx(
   });
   const { rows, kioskNames } = buildShootingStatsTableModel(raw, 'month');
   if (rows.length === 0) return;
-  downloadXlsx(`지점_월별_상세${channelSuffix(channel)}.xlsx`, '월별 상세', buildColumns('month', '월', kioskNames), rows);
+  downloadXlsx(`지점_월별_상세${channelSuffix(channel)}.xlsx`, '월별 상세', buildColumns('month', '월', kioskNames, rows), rows);
 }
 
 /**
@@ -56,7 +73,7 @@ export async function downloadDailyShootingXlsx(
   downloadXlsx(
     `지점_일별_상세${channelSuffix(channel)}_${range.start}_${range.end}.xlsx`,
     '일별 상세',
-    buildColumns('date', '일자', kioskNames),
+    buildColumns('date', '일자', kioskNames, rows),
     rows,
   );
 }

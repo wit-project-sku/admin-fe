@@ -1,4 +1,8 @@
-type KioskBreakdown = { kioskName: string; count: number };
+type KioskBreakdown = { kioskName: string; count: number; autoCount: number };
+
+/** 표 한 줄에서 자동 촬영 건수를 담는 칸 이름. 지점 열 목록(kioskNames)에는 넣지 않는다. */
+export const AUTO_TOTAL_KEY = '__autoTotal';
+export const autoKey = (kioskName: string) => `__auto:${kioskName}`;
 
 type ShootingStatApiItem = Record<string, unknown>;
 
@@ -39,7 +43,7 @@ function normalizeByKiosk(item: ShootingStatApiItem): KioskBreakdown[] {
         const kioskName = o.kioskName ?? o.name ?? o.kiosk ?? o.storeName;
         const count = o.count ?? o.total ?? o.shootingCount ?? o.totalCount;
         if (kioskName == null || kioskName === '') return null;
-        return { kioskName: String(kioskName), count: asFiniteNumber(count) };
+        return { kioskName: String(kioskName), count: asFiniteNumber(count), autoCount: asFiniteNumber(o.autoCount) };
       })
       .filter((x): x is KioskBreakdown => x !== null);
   }
@@ -47,7 +51,7 @@ function normalizeByKiosk(item: ShootingStatApiItem): KioskBreakdown[] {
   // Some APIs return object map like { "강남점": 12, "잠실점": 8 }
   if (list && typeof list === 'object') {
     return Object.entries(list as Record<string, unknown>)
-      .map(([name, count]) => ({ kioskName: name, count: asFiniteNumber(count) }))
+      .map(([name, count]) => ({ kioskName: name, count: asFiniteNumber(count), autoCount: 0 }))
       .filter((x) => x.kioskName.trim() !== '');
   }
 
@@ -105,9 +109,11 @@ export function buildShootingStatsTableModel(
     const row: Record<string, string | number> = {
       [timeColumn]: pickTimeValue(item, timeColumn),
       total: pickTotalValue(item, timeColumn),
+      [AUTO_TOTAL_KEY]: asFiniteNumber(item.dailyAutoTotal),
     };
     normalizeByKiosk(item).forEach((k) => {
       row[k.kioskName] = k.count;
+      row[autoKey(k.kioskName)] = k.autoCount;
       kioskSet.add(k.kioskName);
     });
     return row;
