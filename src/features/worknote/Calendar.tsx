@@ -14,6 +14,7 @@ import {
 } from './worknoteDates';
 import { PriorityChip, scheduleText } from './worknoteDisplay';
 import { ownerTitle, priorityRank, titleText } from './worknoteFormat';
+import { groupByTeam, teamName } from './teamGroups';
 import c from './Calendar.module.css';
 import s from './worknote.module.css';
 
@@ -25,6 +26,8 @@ type Props = {
   projects: WnProject[];
   today: string;
   hol: HolidayMap;
+  /** 팀별로 묶기 — 일·주 보기에서만 */
+  byTeam?: boolean;
   onOpen: (projectId: number) => void;
   onGo: (view: View, date: string) => void;
 };
@@ -167,10 +170,18 @@ function Lanes({
 }
 
 /** 일·주 보기 — 날짜 머리 + 프로젝트 막대. 일 보기는 한 칸짜리 주 보기 */
-function WeekView({ view, from, weekends, projects, today, hol, onOpen, onGo }: Props) {
+function WeekView({ view, from, weekends, projects, today, hol, byTeam, onOpen, onGo }: Props) {
   const days = view === 'day' ? [from] : range(from, addDays(from, 6)).filter((d) => weekends || !isWeekend(d));
   const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` };
-  const L = lanes(projects, days[0], days[days.length - 1]);
+  const first = days[0];
+  const last = days[days.length - 1];
+  const L = lanes(projects, first, last);
+  const teams = byTeam
+    ? groupByTeam(
+        projects.filter((p) => barEnd(p) >= first && p.startDate <= last),
+        (p) => p,
+      )
+    : [];
   return (
     <div>
       <div className={c.hd} style={cols}>
@@ -189,13 +200,25 @@ function WeekView({ view, from, weekends, projects, today, hol, onOpen, onGo }: 
           </button>
         ))}
       </div>
-      <div className={c.body}>
+      <div className={`${c.body} ${teams.length ? c.bodyGrouped : ''}`}>
         <div className={c.cols} style={cols}>
           {days.map((d) => (
             <i key={d} className={`${isOff(d, hol) ? c.off : ''} ${d === today ? c.today : ''}`} />
           ))}
         </div>
-        <Lanes list={L} days={days} hol={hol} onOpen={onOpen} />
+        {byTeam ? (
+          teams.map((g) => (
+            <section key={g.team} className={c.teamBox}>
+              <h3 className={c.team}>
+                {teamName(g.team)}
+                <span className={s.num}>{g.items.length}개</span>
+              </h3>
+              <Lanes list={lanes(g.items, first, last)} days={days} hol={hol} onOpen={onOpen} />
+            </section>
+          ))
+        ) : (
+          <Lanes list={L} days={days} hol={hol} onOpen={onOpen} />
+        )}
         {L.length === 0 && <p className={c.empty}>{view === 'day' ? '이날' : '이 주에'} 걸친 프로젝트가 없습니다</p>}
       </div>
     </div>

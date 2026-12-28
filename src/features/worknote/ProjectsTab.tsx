@@ -9,6 +9,8 @@ import Calendar from './Calendar';
 import { useDebounced } from './useDebounced';
 import { useHolidayMap } from './useHolidayMap';
 import ViewMenu, { type View } from './ViewMenu';
+import TeamMenu from './TeamMenu';
+import { groupByTeam, teamName, teamOf, type TeamPick } from './teamGroups';
 import {
   addDays,
   addMonths,
@@ -50,6 +52,7 @@ export default function ProjectsTab() {
   const [weekends, setWeekends] = useState(true);
   const [anchor, setAnchor] = useState(today);
   const [statusIdx, setStatusIdx] = useState(0);
+  const [team, setTeam] = useState<TeamPick>({ mode: 'all' });
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<number | null>(null);
   const dq = useDebounced(q);
@@ -67,7 +70,12 @@ export default function ProjectsTab() {
           : [from, lastOfMonth(addMonths(from, 11))];
   const hol = useHolidayMap(qFrom, qTo);
   const timeline = useTimeline({ from: qFrom, to: qTo, status: STATUS_TABS[statusIdx].value, q: dq });
-  const list = timeline.data ?? [];
+  const all = timeline.data ?? [];
+  // 팀 = 담당의 소속 팀. 묶기는 일·주 보기에서만(월은 한 주 3줄까지라 묶을 자리가 없다)
+  const inTeam = (x: WnProject) => team.mode !== 'team' || teamOf(x) === team.team;
+  const list = all.filter(inTeam);
+  const canGroup = view === 'day' || view === 'week';
+  const grouped = team.mode === 'group' && canGroup;
   const atToday = from === startOf(view, today);
 
   // 아래: 그날 적힌 업무(모든 사람) — 프로젝트별로 묶는다
@@ -77,8 +85,9 @@ export default function ProjectsTab() {
   const fp = new Map((feedProjects.data ?? []).map((x) => [x.id, x]));
   const groups = [...new Set((feedEntries.data ?? []).map((t) => t.projectId))]
     .map((id) => ({ project: fp.get(id), entries: (feedEntries.data ?? []).filter((e) => e.projectId === id) }))
-    .filter((g): g is { project: WnProject; entries: WnEntry[] } => !!g.project)
+    .filter((g): g is { project: WnProject; entries: WnEntry[] } => !!g.project && inTeam(g.project))
     .sort((x, y) => Number(y.project.mine) - Number(x.project.mine));
+  const feedGroups = grouped ? groupByTeam(groups, (g) => g.project) : [{ team: null, items: groups }];
   const entryCount = groups.reduce((n, g) => n + g.entries.length, 0);
   const mineCount = groups.filter((g) => g.project.mine).reduce((n, g) => n + g.entries.length, 0);
   const feedErr = feedProjects.error ?? feedEntries.error;
@@ -105,6 +114,7 @@ export default function ProjectsTab() {
             </button>
           ))}
         </div>
+        <TeamMenu pick={team} projects={all} canGroup={canGroup} onPick={setTeam} />
         <span className={s.note}>
           등록된 프로젝트 : <b className={`${s.num} ${p.strong}`}>{list.length}</b>개
         </span>
@@ -149,6 +159,7 @@ export default function ProjectsTab() {
           projects={list}
           today={today}
           hol={hol}
+          byTeam={grouped}
           onOpen={(id) => setSel(sel === id ? null : id)}
           onGo={(v, d) => {
             setView(v);
@@ -180,34 +191,44 @@ export default function ProjectsTab() {
         </span>
       </div>
       {feedErr && <p className={s.errorBox}>{worknoteErrorMessage(feedErr)}</p>}
-      <div className={p.feed}>
-        {groups.map(({ project, entries }) => (
-          <div key={project.id} className={p.fcard}>
-            <h3 className={p.fcardH} onClick={() => setSel(project.id)}>
-              <ProjectTitle p={project} />
+      {feedGroups.map((g) => (
+        <section key={g.team ?? 'all'} className={p.feedGroup}>
+          {g.team !== null && (
+            <h3 className={p.feedTeam}>
+              {teamName(g.team)}
+              <span className={`${p.tmN} ${s.num}`}>{g.items.reduce((n, x) => n + x.entries.length, 0)}건</span>
             </h3>
-            <div className={p.meta}>
-              <Range p={project} /> · <Progress p={project} today={today} />
-            </div>
-            {entries.map((e) => (
-              <div key={e.id} className={s.li}>
-                <span className={s.etx}>{e.content}</span>
+          )}
+          <div className={p.feed}>
+            {g.items.map(({ project, entries }) => (
+              <div key={project.id} className={p.fcard}>
+                <h3 className={p.fcardH} onClick={() => setSel(project.id)}>
+                  <ProjectTitle p={project} />
+                </h3>
+                <div className={p.meta}>
+                  <Range p={project} /> · <Progress p={project} today={today} />
+                </div>
+                {entries.map((e) => (
+                  <div key={e.id} className={s.li}>
+                    <span className={s.etx}>{e.content}</span>
+                  </div>
+                ))}
+                {project.mine && (
+                  <button
+                    type='button'
+                    className={`${s.btn} ${s.ghost} ${p.more}`}
+                    onClick={() => navigate(`/worknote/record?project=${project.id}`)}
+                  >
+                    <NotebookPen className={s.icon} />
+                    기록 탭에서 열기
+                  </button>
+                )}
               </div>
             ))}
-            {project.mine && (
-              <button
-                type='button'
-                className={`${s.btn} ${s.ghost} ${p.more}`}
-                onClick={() => navigate(`/worknote/record?project=${project.id}`)}
-              >
-                <NotebookPen className={s.icon} />
-                기록 탭에서 열기
-              </button>
-            )}
           </div>
-        ))}
-        {!feedEntries.isLoading && groups.length === 0 && <p className={s.note}>이 날 적힌 업무가 없습니다</p>}
-      </div>
+        </section>
+      ))}
+      {!feedEntries.isLoading && groups.length === 0 && <p className={s.note}>이 날 적힌 업무가 없습니다</p>}
 
       {sel != null && (
         <aside className={s.drawer}>
