@@ -357,3 +357,29 @@
 .hatchEarly {
   color: #15803d;
 }
+
+/* 팀별로 묶기 — 팀 이름 줄 */
+.team {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  margin: 0 0 4px;
+  background: #f3f4f6;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.team span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.teamBox + .teamBox {
+  margin-top: 12px;
+}
+.bodyGrouped {
+  padding-top: 0;
+}
