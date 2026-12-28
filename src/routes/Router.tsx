@@ -35,6 +35,7 @@ const OnsiteEventsPage = lazy(() => import('@pages/OnsiteEventsPage'));
 const OnsiteEventStatsPage = lazy(() => import('@pages/OnsiteEventStatsPage'));
 const WitsEventManagePage = lazy(() => import('@pages/WitsEventManagePage'));
 const WitsNotificationManagePage = lazy(() => import('@pages/WitsNotificationManagePage'));
+const AppUserStatsPage = lazy(() => import('@pages/AppUserStatsPage'));
 const AdManagePage = lazy(() => import('@pages/AdManagePage'));
 const InstallationsPage = lazy(() => import('@pages/InstallationsPage'));
 const StoryManagePage = lazy(() => import('@pages/StoryManagePage'));
@@ -188,6 +189,7 @@ export default function AppRouter() {
           >
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<RoleAwareDashboard />} />
+            <Route path="app-users" element={<AppUserStatsPage />} />
             <Route path="products" element={<ProductManagePage />} />
             <Route path="shops" element={<ShopsManagePage />} />
             <Route path="banners" element={<BannerManagePage />} />
