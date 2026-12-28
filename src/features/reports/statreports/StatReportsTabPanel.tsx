@@ -1,4 +1,4 @@
-// 통계 리포트 패널 — 주간/월간 촬영·버튼·유동인구 6종 (stats-mockup 디자인 정합).
+// 리포트 패널 — '통계 리포트'(주간/월간 촬영·버튼 4종)와 '유동인구 리포트'(주간/월간 2종) 메뉴가 함께 쓴다 (stats-mockup 디자인 정합).
 // 발행 규칙 안내 배너 + 카드형 리포트 선택기 + 기간 선택기 + A4 폭 리포트 프레임.
 // 기본은 실데이터(서버 집계), '표본 디자인' 모드로 전 섹션 레이아웃을 검토할 수 있다(유동인구는 표본 없이 실데이터만).
 import { useCallback, useEffect, useState } from 'react';
@@ -18,6 +18,9 @@ type ReportKind =
   | 'button-monthly'
   | 'footfall-weekly'
   | 'footfall-monthly';
+
+/** 어느 메뉴의 패널인지 — 카드 목록이 이 값으로 갈린다. */
+export type ReportScope = 'stat' | 'footfall';
 
 const KINDS: { id: ReportKind; badge: string; green?: boolean; title: string; desc: string }[] = [
   { id: 'shoot-weekly', badge: '주간', title: '주간 촬영 통계 리포트', desc: '전주 대비 · 지점별(전체·오전/오후·요일별) 상세' },
@@ -42,8 +45,9 @@ function thisMonthYm(): string {
 const DEFAULT_ANCHOR = weekRangesOf().start;
 const DEFAULT_YM = monthRangesOf().start.slice(0, 7);
 
-export function StatReportsTabPanel({ exportMode = false }: { exportMode?: boolean }) {
-  const [kind, setKind] = useState<ReportKind>('shoot-weekly');
+export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { scope?: ReportScope; exportMode?: boolean }) {
+  const kinds = KINDS.filter((k) => k.id.startsWith('footfall-') === (scope === 'footfall'));
+  const [kind, setKind] = useState<ReportKind>(scope === 'footfall' ? 'footfall-weekly' : 'shoot-weekly');
   const [mode, setMode] = useState<'live' | 'sample'>('live');
   // 기간 선택 — 주간(anchor 날짜)·월간(YYYY-MM).
   // 기본값을 비워 두면 입력칸이 mm/dd/yyyy 로 보여 어느 기간을 보고 있는지 알 수 없다
@@ -68,7 +72,7 @@ export function StatReportsTabPanel({ exportMode = false }: { exportMode?: boole
 
   const isButton = kind === 'button-weekly' || kind === 'button-monthly';
   // 유동인구는 키오스크 카메라 집계 — 촬영 주체 구분도, 표본 디자인도 없다(항상 실데이터).
-  const isFootfall = kind === 'footfall-weekly' || kind === 'footfall-monthly';
+  const isFootfall = scope === 'footfall';
   const isWeekly = kind === 'shoot-weekly' || kind === 'button-weekly' || kind === 'footfall-weekly';
   const live = isFootfall || mode === 'live';
   const wk = weekRangesOf(anchor); // 선택 주 라벨 표시용
@@ -77,7 +81,7 @@ export function StatReportsTabPanel({ exportMode = false }: { exportMode?: boole
     <div className={s.viewer}>
       <div className={s.toolbar}>
         <div className={s.kindCards}>
-          {KINDS.map(({ id, badge, green, title, desc }) => (
+          {kinds.map(({ id, badge, green, title, desc }) => (
             <button
               key={id}
               type='button'

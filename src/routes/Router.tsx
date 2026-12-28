@@ -22,6 +22,7 @@ const DeliveryManagePage = lazy(() => import('@pages/DeliveryManagePage'));
 const RefundManagePage = lazy(() => import('@pages/RefundManagePage'));
 const ReportsPage = lazy(() => import('@pages/ReportsPage'));
 const StatReportsPage = lazy(() => import('@pages/StatReportsPage'));
+const FootfallReportsPage = lazy(() => import('@pages/FootfallReportsPage'));
 const BodyMeasurementPage = lazy(() => import('@pages/BodyMeasurementPage'));
 const OutfitsPage = lazy(() => import('@pages/OutfitsPage'));
 const KioskOutfitCategoryPage = lazy(() => import('@pages/KioskOutfitCategoryPage'));
@@ -204,6 +205,7 @@ export default function AppRouter() {
             {/* 체형 측정 데이터 — ROLE_ADMIN 전용(USER_ALLOWED_PATHS 에 없어 RoleGuard 가 막는다) */}
             <Route path="reports/body-measurements" element={<BodyMeasurementPage />} />
             <Route path="stat-reports" element={<StatReportsPage />} />
+            <Route path="footfall-reports" element={<FootfallReportsPage />} />
             <Route path="outfits" element={<OutfitsPage />} />
             <Route path="outfit-categories" element={<KioskOutfitCategoryPage />} />
             <Route path="kiosk-analytics" element={<KioskAnalyticsPage />} />

@@ -1,11 +1,12 @@
 // 통계 리포트 — 좌측 네비 별도 메뉴(클라이언트 확정: 상세 분석 리포트와 분리).
+// 유동인구 리포트 메뉴(FootfallReportsPage)도 이 화면을 scope='footfall' 로 쓴다.
 // 주간/월간 촬영·버튼 리포트를 보고, DOCX(편집용)/PDF로 다운로드하는 페이지.
 // 다운로드는 클라이언트 생성(확인용) — 정식 발행(서버 템플릿+AI 분석)은 P3에서 대체.
 import { useState } from 'react';
 import shared from '@commons/shared.module.css';
 import s from '../features/reports/statreports/StatReports.module.css';
 import { exportReportDoc, exportReportPdf } from '../features/reports/statreports/reportExport';
-import { StatReportsTabPanel } from '../features/reports/statreports/StatReportsTabPanel';
+import { StatReportsTabPanel, type ReportScope } from '../features/reports/statreports/StatReportsTabPanel';
 
 /**
  * DOCX 내보내기 노출 여부. 현재 DOM→docx 변환 결과가 화면과 차이가 커서 숨긴다(클라이언트 요청).
@@ -20,7 +21,7 @@ function afterRender(): Promise<void> {
   });
 }
 
-export default function StatReportsPage() {
+export default function StatReportsPage({ scope = 'stat' }: { scope?: ReportScope }) {
   const [isExporting, setIsExporting] = useState(false);
   // 버튼 리포트는 화면에서 지점·계열을 걸러 보고 있어도 문서는 항상 전체 리포트여야 한다(클라이언트 확정).
   // 내보내기 동안만 전체로 렌더하고 끝나면 원래 보던 상태로 돌아간다.
@@ -63,7 +64,7 @@ export default function StatReportsPage() {
     <div>
       <div className={shared.pageHeader}>
         <div>
-          <h1 className={shared.pageTitle}>통계 리포트</h1>
+          <h1 className={shared.pageTitle}>{scope === 'footfall' ? '유동인구 리포트' : '통계 리포트'}</h1>
           <p className={shared.pageSubtitle}>Weekly · Monthly Report</p>
         </div>
         <div className={s.pageActions}>
@@ -82,7 +83,7 @@ export default function StatReportsPage() {
           </button>
         </div>
       </div>
-      <StatReportsTabPanel exportMode={exportMode} />
+      <StatReportsTabPanel scope={scope} exportMode={exportMode} />
 
       {/* 생성 중에는 화면 전체를 덮어 클릭·스크롤을 막는다 — 캡처 도중 DOM 이 바뀌면 결과물이 깨진다. */}
       {isExporting ? (
