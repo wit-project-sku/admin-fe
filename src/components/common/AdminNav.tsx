@@ -29,6 +29,22 @@ const GOOGLE_SHEETS_ACCOUNT_URL =
 /** 인사랑(카페24) 쇼핑몰. 우리 앱에 화면이 없고 새 탭으로 넘겨주기만 한다. */
 const INSARANG_SHOP_URL = 'https://witinsarang.cafe24.com/';
 
+const WITS_APP_OVERVIEW_GROUP: NavGroupDef = {
+  label: 'WITS 앱 오버뷰',
+  items: [
+    {
+      label: '가입자 수',
+      path: '/admin/app-users',
+      icon: (
+        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+          <rect x='5' y='2' width='14' height='20' rx='2' />
+          <line x1='12' y1='18' x2='12.01' y2='18' />
+        </svg>
+      ),
+    },
+  ],
+};
+
 const AR_OUTFIT_GROUP: NavGroupDef = {
   label: 'AR 착장 오버뷰',
   items: [
@@ -459,6 +475,8 @@ const SYSTEM_GROUP: NavGroupDef = {
 };
 
 const NAV_GROUPS: NavGroupDef[] = [
+  // WITS 앱 오버뷰 — 직원 이상 전용(USER_NAV_GROUPS 에 없고 USER_ALLOWED_PATHS 에도 없다)
+  WITS_APP_OVERVIEW_GROUP,
   AR_OUTFIT_GROUP,
   WITH_USAGE_GROUP,
   ONSITE_EVENT_GROUP,

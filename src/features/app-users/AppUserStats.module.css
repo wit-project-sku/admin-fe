@@ -1,0 +1,36 @@
+/* 가입자 수 화면 — 카드·그래프·표는 대시보드 공용 스타일을 쓰고, 추이 카드 머리줄만 여기서 맞춘다. */
+.trendHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.trendTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rangeError {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red-text, #dc2626);
+}
+
+.chartBody {
+  height: 300px;
+  padding: 16px 12px 8px;
+}
+
+.netUp {
+  color: #059669;
+  font-weight: 600;
+}
+
+.netDown {
+  color: #e11d48;
+  font-weight: 600;
+}
