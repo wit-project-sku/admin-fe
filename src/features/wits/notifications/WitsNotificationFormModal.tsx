@@ -1,4 +1,4 @@
-// WITS 앱 알림 등록·수정 창. 1단계는 앱 알림함만(푸시 없음) — 발송 시각부터 알림함에 보인다.
+// WITS 앱 알림 등록·수정 창. 발송 시각에 앱 알림함에 보이고 푸시도 나간다(광고성은 알림함만).
 // 수정은 예약 상태일 때만 연다(목록에서 막고, 서버도 거절한다).
 import { useMemo, useState, type FormEvent } from 'react';
 
@@ -87,6 +87,15 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
       return;
     }
 
+    // 푸시는 거둘 수 없어 바로 보내기 전에 한 번 더 묻는다.
+    if (
+      sendMode === 'now' &&
+      !isAd &&
+      !window.confirm(`"${titleKo.trim()}" 알림을 지금 보냅니다. 앱에 로그인한 사용자 모두에게 푸시가 가고, 보낸 푸시는 취소할 수 없습니다. 계속할까요?`)
+    ) {
+      return;
+    }
+
     const body: WitsNotificationPayload = {
       titleKo: titleKo.trim(),
       titleEn: blankToNull(titleEn),
@@ -104,7 +113,7 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
         onSuccess('알림을 수정했습니다.');
       } else {
         await createAsync(body);
-        onSuccess(sendMode === 'now' ? '알림을 보냈습니다. 앱 알림함에 바로 보입니다.' : '알림을 예약했습니다.');
+        onSuccess(sendMode === 'now' ? isAd ? '알림을 보냈습니다. 앱 알림함에 바로 보입니다.' : '알림을 등록했습니다. 푸시는 1분 안에 나갑니다.' : '알림을 예약했습니다.');
       }
     } catch (err) {
       setApiError(apiErrorMessage(err, '저장에 실패했습니다. 입력값을 확인해 주세요.'));
@@ -193,7 +202,9 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
                 />
               </>
             )}
-            <span className={s.help}>영어는 선택입니다. 비어 있으면 앱 영어 화면에 한국어가 대신 보입니다.</span>
+            <span className={s.help}>
+              영어는 선택입니다. 비어 있으면 앱 영어 화면과 영어 푸시에 한국어가 대신 나갑니다. 푸시에는 내용이 200자까지만 보입니다.
+            </span>
           </div>
 
           <div className={s.field}>
@@ -209,7 +220,7 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
               minWidth='100%'
               aria-label='연결 이벤트'
             />
-            <span className={s.help}>알림을 누르면 이 이벤트 상세로 이동합니다.</span>
+            <span className={s.help}>앱 알림함에서 누르면 이 이벤트 상세로 이동합니다.</span>
           </div>
 
           <div className={s.field}>
@@ -225,7 +236,7 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
                 }}
               >
                 지금
-                <span className={s.radioSub}>저장하면 바로 알림함에 보입니다</span>
+                <span className={s.radioSub}>저장하면 바로 알림함에 보이고 푸시가 나갑니다</span>
               </button>
               <button
                 type='button'
@@ -237,7 +248,7 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
                 }}
               >
                 예약
-                <span className={s.radioSub}>정한 시각부터 알림함에 보입니다</span>
+                <span className={s.radioSub}>정한 시각에 알림함에 보이고 푸시가 나갑니다</span>
               </button>
             </div>
             {sendMode === 'schedule' ? (
@@ -268,7 +279,7 @@ export function WitsNotificationFormModal({ editing, onClose, onSuccess }: Props
               />
               광고성 정보
             </label>
-            <span className={s.help}>광고·홍보 목적이면 체크 — 앞으로 푸시 발송 시 수신 동의·야간 제한이 적용됩니다</span>
+            <span className={s.help}>광고·홍보 목적이면 꼭 체크해 주세요. 체크하면 푸시 없이 앱 알림함에만 보입니다.</span>
           </div>
 
           {apiError ? (

@@ -1,4 +1,4 @@
-// WITS 앱 알림 관리 — 1단계는 앱 알림함만(푸시 없음). 예약 상태에서만 수정·예약 취소, 내리기는 언제나.
+// WITS 앱 알림 관리 — 발송 시각에 앱 알림함과 푸시로 나간다(광고성은 알림함만). 예약 상태에서만 수정·예약 취소, 내리기는 언제나.
 import { useCallback, useEffect, useState } from 'react';
 
 import shared from '@commons/shared.module.css';
@@ -60,7 +60,7 @@ export default function WitsNotificationManagePage() {
   }, []);
 
   const cancel = async (row: WitsNotificationDto) => {
-    if (!window.confirm(`"${row.titleKo}" 예약을 취소합니다. 앱 알림함에 보이지 않게 됩니다. 계속할까요?`)) return;
+    if (!window.confirm(`"${row.titleKo}" 예약을 취소합니다. 앱 알림함에 보이지 않고 푸시도 나가지 않습니다. 계속할까요?`)) return;
     try {
       await cancelAsync(row.id);
       flash('예약을 취소했습니다.');
@@ -86,7 +86,7 @@ export default function WitsNotificationManagePage() {
       <div className={shared.pageHeader}>
         <div>
           <h1 className={shared.pageTitle}>알림 관리</h1>
-          <p className={shared.pageSubtitle}>WITS 앱 알림함에 보일 알림을 보내거나 예약합니다.</p>
+          <p className={shared.pageSubtitle}>WITS 앱 알림함과 푸시로 나갈 알림을 보내거나 예약합니다.</p>
         </div>
         <RegisterBtn title='알림 등록' onClick={() => setForm({ editing: null })} />
       </div>
@@ -210,8 +210,8 @@ export default function WitsNotificationManagePage() {
       </div>
 
       <div className={s.hint}>
-        · 지금은 <b>앱 알림함에만</b> 보입니다(푸시 알림은 아직 없습니다). 앱에는 최근 30일 알림이 보입니다.
-        <br />· <b>예약</b> 상태일 때만 수정·예약 취소할 수 있습니다. <b>내리기</b>는 이미 보낸 알림도 앱 알림함에서 지웁니다.
+        · 발송 시각에 <b>앱 알림함</b>에 보이고 <b>푸시</b>도 한 번 나갑니다. <b>광고성</b> 알림은 푸시 없이 알림함에만 보입니다. 앱에는 최근 30일 알림이 보입니다.
+        <br />· <b>예약</b> 상태일 때만 수정·예약 취소할 수 있습니다. <b>내리기</b>는 이미 보낸 알림도 앱 알림함에서 지우지만, 나간 푸시는 거둘 수 없습니다.
       </div>
 
       {form ? (
@@ -230,7 +230,7 @@ export default function WitsNotificationManagePage() {
           open
           title='알림을 내리시겠습니까?'
           target={deleting.titleKo}
-          description='앱 알림함에서 바로 사라지고 되돌릴 수 없습니다.'
+          description='앱 알림함에서 바로 사라지고 되돌릴 수 없습니다. 이미 나간 푸시는 거둘 수 없습니다.'
           loading={isDeleting}
           onConfirm={confirmDelete}
           onClose={() => setDeleting(null)}
