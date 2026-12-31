@@ -867,7 +867,7 @@ function onlyKioskBlock(block: KioskButtonStatsSummaryBlock | null, kioskId: num
 
 /**
  * 버튼 사용 리포트. 지점을 고르면(kioskSel) 요약(합계·그래프·AI)과 상세가 모두 그 지점 수치로 나온다.
- * PDF 는 화면에서 고른 지점과 무관하게 늘 전체 리포트다(exportMode).
+ * PDF 도 고른 지점 그대로 나간다(2026-12-31 사용자 요청 — 그전에는 늘 전체 리포트였다).
  */
 export function ButtonLiveView({
   variant,
@@ -885,7 +885,7 @@ export function ButtonLiveView({
   /** variant='range' 일 때의 시작일·종료일(yyyy-MM-dd, 끝 포함). */
   start?: string;
   end?: string;
-  /** PDF 생성 중 — 화면 필터를 무시하고 항상 전체 리포트를 렌더한다. */
+  /** PDF 생성 중 — 그래프 계열 선택을 무시하고 클릭·사용 시간을 모두 그린다(지점 선택은 그대로 따른다). */
   exportMode?: boolean;
   /** 화면에서 고른 지점(상단 대상 기간 바의 드롭다운). */
   kioskSel?: 'ALL' | number;
@@ -908,7 +908,6 @@ export function ButtonLiveView({
   const cum = { ...live.cum, data: cumData };
   // 그래프 계열 선택은 그래프 옆에 두므로 이 뷰가 갖는다. 지점 선택은 상단 바(패널)에서 내려온다.
   const [metric, setMetric] = useState<UsageMetric>('ALL');
-  const effKiosk: 'ALL' | number = exportMode ? 'ALL' : kioskSel;
   const effMetric: UsageMetric = exportMode ? 'ALL' : metric;
 
   // 지점 목록(금기·전기·누적 합집합) — 훅 순서를 지키려 early return 앞에서 계산한다.
@@ -930,7 +929,7 @@ export function ButtonLiveView({
   if (cur.isError) return <LoadingCard text='버튼 통계를 불러오지 못했습니다.' />;
 
   // 지점을 고르면 아래 계산이 모두 그 지점 수치가 된다. 기간 내 사용이 0 이어도 지점 리포트는 0 으로 그린다.
-  const siteId = effKiosk === 'ALL' ? null : effKiosk;
+  const siteId = kioskSel === 'ALL' ? null : kioskSel;
   const scoped = (b: KioskButtonStatsSummaryBlock | null) => (siteId == null ? b : onlyKioskBlock(b, siteId));
   const block = scoped(cur.data);
   if (!block || (siteId == null && block.totalClicks === 0)) {
