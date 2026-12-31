@@ -1,4 +1,4 @@
-// 리포트 패널 — '통계 리포트'(주간/월간 촬영·버튼 4종)와 '유동인구 리포트'(주간/월간 2종) 메뉴가 함께 쓴다 (stats-mockup 디자인 정합).
+// 리포트 패널 — '통계 리포트'(주간/월간/기간 지정 촬영·버튼 6종)와 '유동인구 리포트'(주간/월간 2종) 메뉴가 함께 쓴다 (stats-mockup 디자인 정합).
 // 발행 규칙 안내 배너 + 카드형 리포트 선택기 + 기간 선택기 + A4 폭 리포트 프레임.
 // 기본은 실데이터(서버 집계), '표본 디자인' 모드로 전 섹션 레이아웃을 검토할 수 있다(유동인구는 표본 없이 실데이터만).
 import { useCallback, useEffect, useState } from 'react';
@@ -9,26 +9,33 @@ import { ButtonLiveView, ShootingMonthlyLiveView, ShootingWeeklyLiveView, type R
 import { ShootingMonthlyView, ShootingWeeklyView } from './ShootingReportView';
 import { FootfallMonthlyLiveView, FootfallWeeklyLiveView } from './FootfallReportViews';
 import { monthRangesOf, weekRangesOf } from './useStatReportLive';
+import { ShootingRangeLiveView } from './ShootingRangeView';
+import { daySpan, lastThirtyDays, rangeError } from './reportRange';
+import { STATS_SINCE } from '@/utils/statsSince';
 import { StatsChannelSwitch } from '@commons/StatsChannelSwitch';
 
 type ReportKind =
   | 'shoot-weekly'
   | 'shoot-monthly'
+  | 'shoot-range'
   | 'button-weekly'
   | 'button-monthly'
+  | 'button-range'
   | 'footfall-weekly'
   | 'footfall-monthly';
 
 /** 어느 메뉴의 패널인지 — 카드 목록이 이 값으로 갈린다. */
 export type ReportScope = 'stat' | 'footfall';
 
-const KINDS: { id: ReportKind; badge: string; green?: boolean; title: string; desc: string }[] = [
+const KINDS: { id: ReportKind; badge: string; tone?: 'green' | 'amber'; title: string; desc: string }[] = [
   { id: 'shoot-weekly', badge: '주간', title: '주간 촬영 통계 리포트', desc: '전주 대비 · 지점별(전체·오전/오후·요일별) 상세' },
-  { id: 'shoot-monthly', badge: '월간', green: true, title: '월간 촬영 통계 리포트', desc: '전월 대비 · 지점별(전체·오전/오후) 상세 · 지점별 추출' },
+  { id: 'shoot-monthly', badge: '월간', tone: 'green', title: '월간 촬영 통계 리포트', desc: '전월 대비 · 지점별(전체·오전/오후) 상세 · 지점별 추출' },
+  { id: 'shoot-range', badge: '기간 지정', tone: 'amber', title: '촬영 통계 리포트', desc: '시작일~종료일 직접 선택 · 직전 같은 일수 대비 · 지점별 상세' },
   { id: 'button-weekly', badge: '주간', title: '주간 버튼 사용 리포트', desc: '클릭·사용 시간 — 전체/키오스크별 아이콘 집계' },
-  { id: 'button-monthly', badge: '월간', green: true, title: '월간 버튼 사용 리포트', desc: '전월 대비 · 키오스크별 아이콘별 상세' },
+  { id: 'button-monthly', badge: '월간', tone: 'green', title: '월간 버튼 사용 리포트', desc: '전월 대비 · 키오스크별 아이콘별 상세' },
+  { id: 'button-range', badge: '기간 지정', tone: 'amber', title: '버튼 사용 리포트', desc: '시작일~종료일 직접 선택 · 직전 같은 일수 대비 · 아이콘별 상세' },
   { id: 'footfall-weekly', badge: '주간', title: '주간 유동인구 리포트', desc: '전주 대비 · 시간대별 · 지점별(전체·오전/오후) 상세' },
-  { id: 'footfall-monthly', badge: '월간', green: true, title: '월간 유동인구 리포트', desc: '전월 대비 · 시간대별 · 지점별 상세 · 지점별 추출' },
+  { id: 'footfall-monthly', badge: '월간', tone: 'green', title: '월간 유동인구 리포트', desc: '전월 대비 · 시간대별 · 지점별 상세 · 지점별 추출' },
 ];
 
 /** YYYY-MM-DD (로컬) */
@@ -44,6 +51,7 @@ function thisMonthYm(): string {
 /** 기본 대상 기간 = 지난 완결 주/달(집계 시작일 기준). 모듈 로드 시 한 번만 계산한다. */
 const DEFAULT_ANCHOR = weekRangesOf().start;
 const DEFAULT_YM = monthRangesOf().start.slice(0, 7);
+const DEFAULT_RANGE = lastThirtyDays();
 
 export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { scope?: ReportScope; exportMode?: boolean }) {
   const kinds = KINDS.filter((k) => k.id.startsWith('footfall-') === (scope === 'footfall'));
@@ -54,6 +62,7 @@ export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { sc
   // → 실제로 집계되는 기간(지난 완결 주/달)의 시작일을 그대로 채워 둔다.
   const [anchor, setAnchor] = useState<string>(() => DEFAULT_ANCHOR);
   const [ym, setYm] = useState<string>(() => DEFAULT_YM);
+  const [range, setRange] = useState(DEFAULT_RANGE);
 
   // 지점 선택 — 버튼 리포트(화면 조회 전용)와 촬영 리포트 주간·월간(PDF 도 그 지점으로). 옵션은 리포트 뷰가 실제로 가진 지점만 올려 준다.
   const [kioskSel, setKioskSel] = useState<'ALL' | number>('ALL');
@@ -70,25 +79,28 @@ export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { sc
     }
   }, [kioskOpts, kioskSel]);
 
-  const isButton = kind === 'button-weekly' || kind === 'button-monthly';
+  const isButton = kind.startsWith('button-');
+  const isRange = kind === 'shoot-range' || kind === 'button-range';
   // 유동인구는 키오스크 카메라 집계 — 촬영 주체 구분도, 표본 디자인도 없다(항상 실데이터).
   const isFootfall = scope === 'footfall';
   const isWeekly = kind === 'shoot-weekly' || kind === 'button-weekly' || kind === 'footfall-weekly';
-  const live = isFootfall || mode === 'live';
+  // 기간 지정 리포트도 표본이 없다(항상 실데이터).
+  const live = isFootfall || isRange || mode === 'live';
+  const rangeProblem = isRange ? rangeError(range.start, range.end) : null;
   const wk = weekRangesOf(anchor); // 선택 주 라벨 표시용
 
   return (
     <div className={s.viewer}>
       <div className={s.toolbar}>
-        <div className={s.kindCards}>
-          {kinds.map(({ id, badge, green, title, desc }) => (
+        <div className={`${s.kindCards} ${isFootfall ? '' : s.kindCardsGrid}`}>
+          {kinds.map(({ id, badge, tone, title, desc }) => (
             <button
               key={id}
               type='button'
               className={`${s.kindCard} ${kind === id ? s.kindCardActive : ''}`}
               onClick={() => setKind(id)}
             >
-              <span className={`${s.kindBadge} ${green ? s.kindBadgeGreen : ''}`}>{badge}</span>
+              <span className={`${s.kindBadge} ${tone === 'green' ? s.kindBadgeGreen : tone === 'amber' ? s.kindBadgeAmber : ''}`}>{badge}</span>
               <div className={s.kindTitle}>{title}</div>
               <div className={s.kindDesc}>{desc}</div>
             </button>
@@ -96,10 +108,10 @@ export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { sc
         </div>
         {isFootfall ? null : (
           <div className={rp.segment}>
-            <button type='button' className={`${rp.segmentBtn} ${mode === 'live' ? rp.segmentBtnActive : ''}`} onClick={() => setMode('live')}>
+            <button type='button' className={`${rp.segmentBtn} ${live ? rp.segmentBtnActive : ''}`} onClick={() => setMode('live')}>
               실데이터
             </button>
-            <button type='button' className={`${rp.segmentBtn} ${mode === 'sample' ? rp.segmentBtnActive : ''}`} onClick={() => setMode('sample')}>
+            <button type='button' className={`${rp.segmentBtn} ${live ? '' : rp.segmentBtnActive}`} onClick={() => setMode('sample')} disabled={isRange} title={isRange ? '기간 지정 리포트는 실데이터만 있습니다' : undefined}>
               표본 디자인
             </button>
           </div>
@@ -121,7 +133,34 @@ export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { sc
       {live ? (
         <div className={s.periodBar}>
           <span className={s.periodLabel}>대상 기간</span>
-          {isWeekly ? (
+          {isRange ? (
+            <>
+              <input
+                type='date'
+                aria-label='시작일'
+                className={s.periodInput}
+                min={STATS_SINCE}
+                max={range.end || todayYmd()}
+                value={range.start}
+                onChange={(e) => setRange((prev) => ({ ...prev, start: e.target.value }))}
+              />
+              <span className={s.periodResolved}>~</span>
+              <input
+                type='date'
+                aria-label='종료일'
+                className={s.periodInput}
+                min={range.start || STATS_SINCE}
+                max={todayYmd()}
+                value={range.end}
+                onChange={(e) => setRange((prev) => ({ ...prev, end: e.target.value }))}
+              />
+              {rangeProblem ? (
+                <span className={s.periodError} role='alert'>{rangeProblem}</span>
+              ) : (
+                <span className={s.periodResolved}>{daySpan(range.start, range.end)}일</span>
+              )}
+            </>
+          ) : isWeekly ? (
             <>
               <input
                 type='date'
@@ -147,10 +186,10 @@ export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { sc
           <button
             type='button'
             className={s.periodReset}
-            onClick={() => { setAnchor(DEFAULT_ANCHOR); setYm(DEFAULT_YM); }}
-            disabled={isWeekly ? anchor === DEFAULT_ANCHOR : ym === DEFAULT_YM}
+            onClick={() => { setAnchor(DEFAULT_ANCHOR); setYm(DEFAULT_YM); setRange(DEFAULT_RANGE); }}
+            disabled={isRange ? range.start === DEFAULT_RANGE.start && range.end === DEFAULT_RANGE.end : isWeekly ? anchor === DEFAULT_ANCHOR : ym === DEFAULT_YM}
           >
-            지난 {isWeekly ? '주' : '달'}로
+            지난 {isRange ? '30일' : isWeekly ? '주' : '달'}로
           </button>
 
           {/* 지점 선택 — 버튼 리포트는 화면 조회 전용(PDF 는 늘 전체), 촬영·유동인구 리포트(주간·월간)는 고른 지점이 그대로 PDF 가 된다. */}
@@ -179,7 +218,11 @@ export function StatReportsTabPanel({ scope = 'stat', exportMode = false }: { sc
 
       <div className={`${s.a4wrap} ${s.printRoot}`}>
         {live ? (
-          kind === 'footfall-weekly' ? <FootfallWeeklyLiveView anchor={anchor || undefined} kioskSel={kioskSel} onKiosks={handleKiosks} />
+          rangeProblem ? null
+          : kind === 'shoot-range' ? <ShootingRangeLiveView start={range.start} end={range.end} kioskSel={kioskSel} onKiosks={handleKiosks} />
+          : kind === 'button-range'
+            ? <ButtonLiveView variant='range' start={range.start} end={range.end} exportMode={exportMode} kioskSel={kioskSel} onKiosks={handleKiosks} />
+          : kind === 'footfall-weekly' ? <FootfallWeeklyLiveView anchor={anchor || undefined} kioskSel={kioskSel} onKiosks={handleKiosks} />
           : kind === 'footfall-monthly' ? <FootfallMonthlyLiveView ym={ym || undefined} kioskSel={kioskSel} onKiosks={handleKiosks} />
           : kind === 'shoot-weekly' ? <ShootingWeeklyLiveView anchor={anchor || undefined} kioskSel={kioskSel} onKiosks={handleKiosks} />
           : kind === 'shoot-monthly' ? <ShootingMonthlyLiveView ym={ym || undefined} kioskSel={kioskSel} onKiosks={handleKiosks} />

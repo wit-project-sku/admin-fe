@@ -540,6 +540,25 @@
   gap: 10px;
 }
 
+/* 촬영·버튼을 한 줄씩 — 주간 · 월간 · 기간 지정 */
+.kindCardsGrid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.kindCardsGrid .kindCard {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .kindCardsGrid {
+    flex-basis: 100%;
+    grid-template-columns: 1fr;
+  }
+}
+
 .kindCard {
   min-width: 200px;
   text-align: left;
@@ -575,6 +594,11 @@
 .kindBadgeGreen {
   background: var(--green-bg);
   color: var(--green-text);
+}
+
+.kindBadgeAmber {
+  background: var(--amber-bg);
+  color: var(--amber-text);
 }
 
 .kindTitle {
@@ -730,6 +754,12 @@
 .periodResolved {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.periodError {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--red-text);
 }
 
 .periodReset {

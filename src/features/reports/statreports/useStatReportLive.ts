@@ -217,7 +217,15 @@ async function fetchButtonsBlock(startDate: string, endDate: string): Promise<Ki
   };
 }
 
-export function useButtonsLive(start: string, end: string, prevStart: string, prevEnd: string, enabled: boolean) {
+/** prevEnabled=false 면 전기를 조회하지 않는다(통계 시작 전이 섞인 비교 기간). */
+export function useButtonsLive(
+  start: string,
+  end: string,
+  prevStart: string,
+  prevEnd: string,
+  enabled: boolean,
+  prevEnabled = true,
+) {
   const cur = useQuery({
     queryKey: ['stat-report-buttons', start, end],
     queryFn: () => fetchButtonsBlock(start, end),
@@ -227,7 +235,7 @@ export function useButtonsLive(start: string, end: string, prevStart: string, pr
   const prev = useQuery({
     queryKey: ['stat-report-buttons', prevStart, prevEnd],
     queryFn: () => fetchButtonsBlock(prevStart, prevEnd),
-    enabled,
+    enabled: enabled && prevEnabled,
     staleTime: 60_000,
   });
   const cum = useQuery({
