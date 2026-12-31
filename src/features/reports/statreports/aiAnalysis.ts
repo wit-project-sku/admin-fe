@@ -12,8 +12,21 @@ function pct(cur: number, prev: number): number | null {
   return ((cur - prev) / prev) * 100;
 }
 
+const NO_TREND = '전기 대비 비교 기준 데이터가 없어 증감은 산출하지 않았습니다';
+
+/** 비교 기간이 아예 없는 리포트(기간 지정)용 — 줄마다 되풀이되는 '비교 기준 없음' 자리에 일평균을 넣는다. */
+export function withDailyAverage(
+  ai: { overall: string[][]; sites: string[][] },
+  dailyAverageOf: (siteName?: string) => string,
+): { overall: string[][]; sites: string[][] } {
+  return {
+    overall: ai.overall.map(([head, body]) => [head, body.replace(NO_TREND, `일평균 ${dailyAverageOf()}`)]),
+    sites: ai.sites.map(([head, body]) => [head, body.replace(NO_TREND, `일평균 ${dailyAverageOf(head.slice(0, head.lastIndexOf('(')))}`)]),
+  };
+}
+
 function trendWord(p: number | null): string {
-  if (p == null) return '전기 대비 비교 기준 데이터가 없어 증감은 산출하지 않았습니다';
+  if (p == null) return NO_TREND;
   if (p > 3) return `전기 대비 ${p.toFixed(1)}% 증가`;
   if (p < -3) return `전기 대비 ${Math.abs(p).toFixed(1)}% 감소`;
   return '전기 대비 보합';

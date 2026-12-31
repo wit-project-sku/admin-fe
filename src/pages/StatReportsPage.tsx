@@ -1,6 +1,6 @@
 // 통계 리포트 — 좌측 네비 별도 메뉴(클라이언트 확정: 상세 분석 리포트와 분리).
 // 유동인구 리포트 메뉴(FootfallReportsPage)도 이 화면을 scope='footfall' 로 쓴다.
-// 주간/월간 촬영·버튼 리포트를 보고, DOCX(편집용)/PDF로 다운로드하는 페이지.
+// 주간/월간/기간 지정 촬영·버튼 리포트를 보고, DOCX(편집용)/PDF로 다운로드하는 페이지.
 // 다운로드는 클라이언트 생성(확인용) — 정식 발행(서버 템플릿+AI 분석)은 P3에서 대체.
 import { useState } from 'react';
 import shared from '@commons/shared.module.css';
@@ -65,7 +65,7 @@ export default function StatReportsPage({ scope = 'stat' }: { scope?: ReportScop
       <div className={shared.pageHeader}>
         <div>
           <h1 className={shared.pageTitle}>{scope === 'footfall' ? '유동인구 리포트' : '통계 리포트'}</h1>
-          <p className={shared.pageSubtitle}>Weekly · Monthly Report</p>
+          <p className={shared.pageSubtitle}>{scope === 'footfall' ? 'Weekly · Monthly Report' : 'Weekly · Monthly · Custom Report'}</p>
         </div>
         <div className={s.pageActions}>
           {SHOW_DOCX_EXPORT ? (

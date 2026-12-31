@@ -5,7 +5,7 @@ import type { KioskButtonStatsSummaryBlock } from '@/hooks/kiosk-api/kioskButton
 import { useEffect, useMemo, useState } from 'react';
 import s from './StatReports.module.css';
 import { ButtonUsageChart, CompareBarChart, Diff, EditableAiCard, KpiRow, Section, type UsageMetric } from './StatReportParts';
-import { buildButtonAi, buildShootingAi } from './aiAnalysis';
+import { buildButtonAi, buildShootingAi, withDailyAverage } from './aiAnalysis';
 import { chunkKioskCols } from './ShootingReportView';
 import { kioskButtonLabel } from '@/features/kiosk/manage/kioskButtonDisplay';
 import { KioskHomeStatsMirror } from './KioskHomeStatsMirror';
@@ -15,7 +15,8 @@ import { isHomeButton } from './reportButtonRules';
 import type { KioskButtonDto } from '@/hooks/kiosk-api/kioskButtonsTypes';
 import { fmtMD, type KpiItem } from './statReportsMockData';
 import { NewOutfitsSection } from './NewOutfitsSection';
-import { statsChannelLabel, useStatsChannel } from '@/stores/statsChannelStore';
+import { prevPeriodText, rangeFileTag, rangeOf } from './reportRange';
+import { genderOf, genderRatio, languageRange, onlyKiosk, useChannelTag } from './reportViewHelpers';
 import {
   diffBadge,
   fmtDurationSec,
@@ -51,7 +52,7 @@ function winnerCell(w: { name: string; code: string; count: number } | null): st
 }
 
 /** 카테고리별 1위 표 (전체 · 키오스크별) — 실데이터. 지점 리포트는 overallLabel 에 지점명을 넘겨 '전체' 대신 쓴다. */
-function LiveCatWinners({ rows, overallLabel = '전체' }: { rows: CategoryTop[]; overallLabel?: string }) {
+export function LiveCatWinners({ rows, overallLabel = '전체' }: { rows: CategoryTop[]; overallLabel?: string }) {
   if (rows.length === 0) return <EmptyNote title='기간 내 카테고리 촬영 데이터가 없습니다' />;
   // 키오스크 열 = 전체 카테고리에 등장하는 키오스크 합집합(순서 안정)
   const kioskMap = new Map<number, string>();
@@ -89,19 +90,7 @@ function LiveCatWinners({ rows, overallLabel = '전체' }: { rows: CategoryTop[]
 }
 
 /** 키오스크별 전체 의상 매트릭스 표 — 실데이터 */
-/** 의상 × 키오스크 표를 한 지점 열로 줄인다 — 그 지점에서 촬영된 의상만, 많은 순. 지점이 표에 없으면 빈 표. */
-function onlyKiosk(data: OutfitByKioskData | undefined, kioskId: number): OutfitByKioskData | undefined {
-  if (!data) return data;
-  const i = data.kiosks.findIndex((k) => k.id === kioskId);
-  if (i < 0) return { kiosks: [], outfits: [], colTotals: [] };
-  const outfits = data.outfits
-    .map((o) => ({ ...o, perKiosk: [o.perKiosk[i] ?? 0], total: o.perKiosk[i] ?? 0 }))
-    .filter((o) => o.total > 0)
-    .sort((a, b) => b.total - a.total);
-  return { kiosks: [data.kiosks[i]], outfits, colTotals: [data.colTotals[i] ?? 0] };
-}
-
-function LiveOutfitByKiosk({ data }: { data?: OutfitByKioskData }) {
+export function LiveOutfitByKiosk({ data }: { data?: OutfitByKioskData }) {
   if (!data || data.outfits.length === 0) return <EmptyNote title='기간 내 의상 촬영 데이터가 없습니다' />;
   const idxChunks = chunkKioskCols(data.kiosks.map((_, i) => i));
   return (
@@ -206,17 +195,10 @@ export function LoadingCard({ text }: { text: string }) {
 
 /** 빈 데이터 표시 — 집계 자체가 없는 구간을 명확히 알린다 */
 /* ── 지점별 상세의 성별 — 고른 의상 기준(남자 의상=남, 여자 의상=여, 2026-10-28 사용자 결정) ── */
-const GENDER_NOTE = '성별의 경우 선택한 의상(남성, 여성 전용)으로 판별. 성별 구분이 없는 의상은 총 건수에만 포함.';
-
-/** 지점(표시명)의 성별 집계. 이름을 빼면 전체 합계. 집계가 아직 없으면 undefined(건수만 표시). */
-function genderOf(d: ShotGenderData | undefined, kioskName?: string): GenderCounts | undefined {
-  if (!d) return undefined;
-  if (!kioskName) return d;
-  return d.kiosks.find((k) => k.kioskName === kioskName) ?? { male: 0, female: 0, unspecified: 0 };
-}
+export const GENDER_NOTE = '성별의 경우 선택한 의상(남성, 여성 전용)으로 판별. 성별 구분이 없는 의상은 총 건수에만 포함.';
 
 /** "628건 (남 191 / 여 410)" */
-function CountWithGender({ count, g }: { count: number; g?: GenderCounts }) {
+export function CountWithGender({ count, g }: { count: number; g?: GenderCounts }) {
   return (
     <>
       {count.toLocaleString()}건
@@ -225,24 +207,8 @@ function CountWithGender({ count, g }: { count: number; g?: GenderCounts }) {
   );
 }
 
-/** 남·여 중 비율 "31.8% : 68.2%" — 남녀 모두 0 이면 — */
-function genderRatio(g?: GenderCounts): string {
-  const mf = g ? g.male + g.female : 0;
-  if (!g || mf === 0) return '—';
-  const m = Math.round((g.male / mf) * 1000) / 10;
-  return `${m}% : ${Math.round((100 - m) * 10) / 10}%`;
-}
-
-/** 언어권 집계 시작일 — 현장 키오스크가 언어를 보내기 시작한 뒤 첫 달부터 센다(사용자 결정 2026-11-02). 이보다 앞 촬영은 세지 않고,
- *  기간이 통째로 이보다 앞이면 섹션을 그리지 않는다. */
-const LANGUAGE_SINCE = '2026-11-01';
-const LANGUAGE_NOTE =
+export const LANGUAGE_NOTE =
   '2026년 11월 1일 촬영부터 집계 · 촬영할 때 선택된 키오스크 화면 언어 기준(국적 아님) · 비율은 언어가 확인된 촬영 기준, 미확인은 언어를 보내지 않는 키오스크 앱의 촬영';
-
-/** 리포트 기간(yyyy-MM-dd, 끝 포함)을 언어권 집계 기간으로 자른다. */
-function languageRange(start: string, end: string): { start: string; on: boolean } {
-  return { start: start < LANGUAGE_SINCE ? LANGUAGE_SINCE : start, on: end >= LANGUAGE_SINCE };
-}
 
 /** 언어권 막대·범례 색 — 언어 코드별 고정(리포트마다 같은 색). */
 const LANGUAGE_COLORS: Record<string, string> = {
@@ -257,7 +223,7 @@ const LANGUAGE_COLORS: Record<string, string> = {
 };
 
 /** 언어권 비율 표 — 언어권 행 × 지점 열. 칸 = 비율과 건수, 집계가 없는 지점은 0. 지점이 많으면 다른 표처럼 여러 표로 나눈다. */
-function LanguageTable({ data, kioskNames }: { data?: ShotLanguageData; kioskNames: string[] }) {
+export function LanguageTable({ data, kioskNames }: { data?: ShotLanguageData; kioskNames: string[] }) {
   if (!data || data.languages.length === 0) return <EmptyNote />;
   const empty = { languages: data.languages.map((l) => ({ ...l, count: 0 })), unknown: 0 };
   const cols = [
@@ -341,7 +307,7 @@ export function EmptyNote({ title, hint }: { title?: string; hint?: string | nul
 
 /* ── 의상 TOP 10 (실물 사진) ── */
 /** 인기 의상 TOP 10 사진 카드. 순위표는 2026-10-28 사용자 요청으로 뺐다(카테고리별 1위는 다음 페이지). */
-function LiveOutfitGallery({ cards }: { cards: LiveOutfitCard[] }) {
+export function LiveOutfitGallery({ cards }: { cards: LiveOutfitCard[] }) {
   if (cards.length === 0) return <EmptyNote title='기간 내 의상 촬영 데이터가 없습니다' hint='의상 촬영이 집계되면 실물 사진과 함께 표시됩니다.' />;
   return (
     <>
@@ -374,13 +340,6 @@ function LiveOutfitGallery({ cards }: { cards: LiveOutfitCard[] }) {
  * 주간 촬영 리포트. 월간과 같이 지점을 고르면(kioskSel) 그 지점만의 리포트가 되고 PDF 도 그 지점으로 나간다
  * (2026-11-02 사용자 요청). 지점 목록은 그 주 촬영이 있는 지점(성별 집계 응답)에서 올려 준다.
  */
-/** 리포트 머리글·PDF 파일명에 들어갈 촬영 주체 표기. 키오스크(기본)는 파일명에 붙이지 않는다. */
-function useChannelTag(): { text: string; file: string } {
-  const channel = useStatsChannel();
-  const text = statsChannelLabel(channel);
-  return { text, file: channel === 'KIOSK' ? '' : `_${text.replace(/\s+/g, '')}` };
-}
-
 export function ShootingWeeklyLiveView({
   anchor,
   kioskSel = 'ALL',
@@ -829,7 +788,7 @@ export function ShootingMonthlyLiveView({
   );
 }
 
-/* ── 버튼 리포트 (주간/월간) ── */
+/* ── 버튼 리포트 (주간/월간/기간 지정) ── */
 export type ReportKioskOption = { id: number; name: string };
 
 type KioskRow = NonNullable<KioskButtonStatsSummaryBlock['kioskButtonDetails']>[number];
@@ -881,17 +840,51 @@ function withoutOffScreenButtons(
   };
 }
 
+/** 한 지점만의 집계로 줄인다 — 합계·버튼별 집계를 그 지점 행에서 다시 만든다(buttonDetails 는 전 지점 합계라 쓸 수 없다). */
+function onlyKioskBlock(block: KioskButtonStatsSummaryBlock | null, kioskId: number): KioskButtonStatsSummaryBlock | null {
+  if (!block) return null;
+  const rows = (block.kioskButtonDetails ?? []).filter((row) => row.kioskId === kioskId);
+  const totalClicks = rows.reduce((a, row) => a + row.totalClicks, 0);
+  const totalDuration = rows.reduce((a, row) => a + row.totalDuration, 0);
+  const types = new Set(rows.map((row) => row.buttonType));
+  const buttonDetails = block.buttonDetails
+    .filter((d) => types.has(d.buttonType))
+    .map((d) => {
+      const own = rows.filter((row) => row.buttonType === d.buttonType);
+      const clicks = own.reduce((a, row) => a + row.totalClicks, 0);
+      const duration = own.reduce((a, row) => a + row.totalDuration, 0);
+      return { ...d, totalClicks: clicks, totalDuration: duration, avgDuration: clicks > 0 ? duration / clicks : 0 };
+    });
+  return {
+    ...block,
+    totalClicks,
+    totalDuration,
+    avgDuration: totalClicks > 0 ? totalDuration / totalClicks : 0,
+    buttonDetails,
+    kioskButtonDetails: rows,
+  };
+}
+
+/**
+ * 버튼 사용 리포트. 지점을 고르면(kioskSel) 요약(합계·그래프·AI)과 상세가 모두 그 지점 수치로 나온다.
+ * PDF 는 화면에서 고른 지점과 무관하게 늘 전체 리포트다(exportMode).
+ */
 export function ButtonLiveView({
   variant,
   anchor,
   ym,
+  start,
+  end,
   exportMode = false,
   kioskSel = 'ALL',
   onKiosks,
 }: {
-  variant: 'weekly' | 'monthly';
+  variant: 'weekly' | 'monthly' | 'range';
   anchor?: string;
   ym?: string;
+  /** variant='range' 일 때의 시작일·종료일(yyyy-MM-dd, 끝 포함). */
+  start?: string;
+  end?: string;
   /** PDF 생성 중 — 화면 필터를 무시하고 항상 전체 리포트를 렌더한다. */
   exportMode?: boolean;
   /** 화면에서 고른 지점(상단 대상 기간 바의 드롭다운). */
@@ -899,9 +892,12 @@ export function ButtonLiveView({
   /** 드롭다운 옵션을 상단 바에서 그리도록 지점 목록을 올려 보낸다(리포트가 실제로 가진 지점만). */
   onKiosks?: (list: ReportKioskOption[]) => void;
 }) {
-  const r = variant === 'weekly' ? weekRangesOf(anchor) : monthRangesOf(ym);
-  const prevLabel = variant === 'weekly' ? '전주' : '전월';
-  const live = useButtonsLive(r.start, r.end, r.prevStart, r.prevEnd, true);
+  const range = variant === 'range' && start && end ? rangeOf(start, end) : null;
+  const r = range ?? (variant === 'weekly' ? weekRangesOf(anchor) : monthRangesOf(ym));
+  const prevLabel = range ? '직전 기간' : variant === 'weekly' ? '전주' : '전월';
+  const hasPrev = range ? range.hasPrev : true;
+  const reportTitle = `${range ? '' : variant === 'weekly' ? '주간 ' : '월간 '}버튼 사용 통계 리포트`;
+  const live = useButtonsLive(r.start, r.end, r.prevStart, r.prevEnd, true, hasPrev);
   const catalog = useReportKioskButtons(true); // 홈 버튼 전체(클릭 0 포함)
   // 오색·화성은 새 홈에 없는 버튼을 뺀 수치로 리포트 전체(합계·그래프·표·AI)를 만든다.
   const curData = useMemo(() => withoutOffScreenButtons(live.cur.data, catalog.data), [live.cur.data, catalog.data]);
@@ -933,13 +929,16 @@ export function ButtonLiveView({
   if (cur.isPending) return <LoadingCard text='실데이터를 불러오는 중…' />;
   if (cur.isError) return <LoadingCard text='버튼 통계를 불러오지 못했습니다.' />;
 
-  const block = cur.data;
-  if (!block || block.totalClicks === 0) {
+  // 지점을 고르면 아래 계산이 모두 그 지점 수치가 된다. 기간 내 사용이 0 이어도 지점 리포트는 0 으로 그린다.
+  const siteId = effKiosk === 'ALL' ? null : effKiosk;
+  const scoped = (b: KioskButtonStatsSummaryBlock | null) => (siteId == null ? b : onlyKioskBlock(b, siteId));
+  const block = scoped(cur.data);
+  if (!block || (siteId == null && block.totalClicks === 0)) {
     return <EmptyNote title='기간 내 버튼 사용 데이터가 없습니다' hint='해당 기간에 홈 버튼 클릭이 집계되면 리포트가 채워집니다.' />;
   }
 
-  const prevBlock = prev.data ?? null;
-  const cumBlock = cum.data ?? null;
+  const prevBlock = scoped(prev.data);
+  const cumBlock = scoped(cum.data);
   const badge = diffBadge(block.totalClicks, prevBlock?.totalClicks ?? 0, '회', `${prevLabel} 대비`);
 
   // 지점별 집계 — 반드시 kioskButtonDetails 를 쓴다.
@@ -989,7 +988,7 @@ export function ButtonLiveView({
     return best && best.avgSec >= avg ? best : { name, avgSec: avg };
   }, null);
 
-  const ai = buildButtonAi({
+  const baseAi = buildButtonAi({
     periodLabel: prevLabel,
     totalClicks: block.totalClicks,
     prevClicks: prevBlock?.totalClicks ?? 0,
@@ -1003,21 +1002,29 @@ export function ButtonLiveView({
       topButton: [...v.rows].sort((a, b) => b.totalClicks - a.totalClicks)[0]?.buttonType,
     })),
   });
+  const ai = range && !hasPrev
+    ? withDailyAverage(baseAi, (name) => {
+        const clicks = name ? (byKiosk.get(name)?.clicks ?? 0) : block.totalClicks;
+        return `${(clicks / range.days).toFixed(1)}회`;
+      })
+    : baseAi;
 
-  // 선택 지점만 추림. 전체면 그대로. (PDF 는 exportMode 로 항상 전체)
-  const shown = effKiosk === 'ALL' ? kiosks : kiosks.filter(([k]) => kioskOrder.get(k) === effKiosk);
+  const selName = siteId == null ? undefined : kioskOptions.find((k) => k.id === siteId)?.name;
+  const siteButtons = selName ? [...(byKiosk.get(selName)?.rows ?? [])].sort((a, b) => b.totalClicks - a.totalClicks) : [];
 
   return (
-    <div className={s.report} data-report-root data-report-title={`${variant === 'weekly' ? '주간' : '월간'} 버튼 사용 통계 리포트`}>
-      {effKiosk === 'ALL' ? (
+    <div className={s.report} data-report-root data-report-title={`${reportTitle}${selName ? `_${selName}` : ''}${range ? rangeFileTag(range) : ''}`}>
       <div data-report-page>
       <div className={s.head}>
         <div className={s.headRow}>
           <div>
-            <h2 className={s.headTitle}>{variant === 'weekly' ? '주간' : '월간'} 버튼 사용 통계 리포트</h2>
-            <p className={s.headSub}>대상 기간: {r.start} ~ {r.end} · {kiosks.length}개 지점 · 실데이터</p>
+            <h2 className={s.headTitle}>{reportTitle}{selName ? ` — ${selName}` : ''}</h2>
+            <p className={s.headSub}>
+              대상 기간: {r.start} ~ {r.end}{range ? ` (${range.days}일)` : ''} · {selName ? '지점 리포트' : `${kiosks.length}개 지점`} · 실데이터
+              {range ? <><br />{prevPeriodText(range)}</> : null}
+            </p>
           </div>
-          <div className={s.headMeta}><b>{variant === 'weekly' ? '주간' : '월간'} 버튼 사용 통계 리포트</b></div>
+          {range ? null : <div className={s.headMeta}><b>{reportTitle}</b></div>}
         </div>
       </div>
       <KpiRow items={[
@@ -1030,7 +1037,7 @@ export function ButtonLiveView({
 
       {/* 지점별 상세와 같은 형태(세로 막대 + 사용 시간 선, 이중 축) — 문서 안에서 그래프 읽는 법이 하나로 통일된다. */}
       <Section
-        title='키오스크별 사용 집계'
+        title={selName ? '버튼별 사용 집계' : '키오스크별 사용 집계'}
         sub={`클릭 합계 ${block.totalClicks.toLocaleString()}회 · 사용 시간 합계 ${fmtDurationSec(block.totalDuration)}`}
       >
         {/* 화면 조회 전용 — PDF 에는 항상 전체 계열이 들어간다. */}
@@ -1046,23 +1053,26 @@ export function ButtonLiveView({
             <option value='DURATION'>사용시간</option>
           </select>
         </div>
-        <ButtonUsageChart
-          title='키오스크별 클릭 · 사용 시간'
+        {selName && siteButtons.length === 0 ? <EmptyNote title='기간 내 버튼 사용 데이터가 없습니다' /> : <ButtonUsageChart
+          title={selName ? '버튼별 클릭 · 사용 시간' : '키오스크별 클릭 · 사용 시간'}
           metric={effMetric}
-          data={kiosks.map(([k, v]) => ({ label: k, clicks: v.clicks, durationSec: v.duration }))}
-        />
+          data={
+            selName
+              ? siteButtons.map((b) => ({ label: kioskButtonLabel(b.buttonType), clicks: b.totalClicks, durationSec: b.totalDuration }))
+              : kiosks.map(([k, v]) => ({ label: k, clicks: v.clicks, durationSec: v.duration }))
+          }
+        />}
       </Section>
 
       {/* 지점이 늘면 AI 지점 코멘트가 지점당 1줄씩 쌓여 첫 장을 밀어낸다.
           넘치면 축소가 아니라 다음 장으로 이어지므로 우선은 그래프와 같은 장에 둔다. */}
       <Section title='AI 종합 분석' sub='실데이터 자동 작성 · 수정 가능'>
-        <EditableAiCard tag={variant === 'weekly' ? 'AI WEEKLY INSIGHT' : 'AI MONTHLY INSIGHT'} overall={ai.overall} sites={ai.sites} note={AI_NOTE} />
+        <EditableAiCard tag={range ? 'AI PERIOD INSIGHT' : variant === 'weekly' ? 'AI WEEKLY INSIGHT' : 'AI MONTHLY INSIGHT'} overall={ai.overall} sites={ai.sites} note={AI_NOTE} />
       </Section>
 
       </div>
-      ) : null}
 
-      {shown.map(([k, v], ki) => {
+      {kiosks.map(([k, v], ki) => {
             const pb = diffBadge(v.clicks, prevByKiosk.get(k) ?? 0, '회', '');
             // 클릭된 버튼 + 홈 버튼 카탈로그(클릭 0 포함) 병합 — 미사용 버튼도 빈 막대/0행으로 표시
             const seen = new Set<string>();
@@ -1082,8 +1092,8 @@ export function ButtonLiveView({
               <div data-report-page key={k}>
                 {ki === 0 ? (
                   <div className={s.sec}>
-                    <h3 className={s.secTitle}>지점별 상세</h3>
-                    <span className={s.secSub}>키오스크별 버튼 터치 수·사용 시간 그래프 + 테이블 — 키오스크당 1페이지</span>
+                    <h3 className={s.secTitle}>{selName ? '지점 상세' : '지점별 상세'}</h3>
+                    <span className={s.secSub}>{selName ? '버튼 터치 수·사용 시간' : '키오스크별 버튼 터치 수·사용 시간 그래프 + 테이블 — 키오스크당 1페이지'}</span>
                   </div>
                 ) : null}
                 <div className={s.kioskBlock}>
@@ -1126,7 +1136,7 @@ export function ButtonLiveView({
                             <tr key={row.key}>
                               <td className={`${s.tdL} ${i === 0 ? s.tdB : ''}`}>{row.label}</td>
                               <td className={i === 0 ? s.tdB : ''}>{row.clicks.toLocaleString()}회</td>
-                              <td>{pc === 0 && row.clicks === 0 ? '—' : <Diff text={`${d < 0 ? '▼' : '▲'}${Math.abs(d)}회`} />}</td>
+                              <td>{!hasPrev || (pc === 0 && row.clicks === 0) ? '—' : <Diff text={`${d < 0 ? '▼' : '▲'}${Math.abs(d)}회`} />}</td>
                               <td>{fmtDurationSec(row.duration)}</td>
                               <td>{Math.round(row.avg)}초</td>
                             </tr>
@@ -1152,7 +1162,7 @@ export function ButtonLiveView({
                   </span>
                 </div>
                 </div>
-                {ki === shown.length - 1 ? (
+                {ki === kiosks.length - 1 ? (
                   <>
                     <p className={s.note}>※ 클릭 = 홈 화면 버튼 터치 1회 · 사용 시간 = 버튼 진입 후 다른 메뉴 이동/홈 복귀까지 체류 시간 합계 · 평균 체류 = 사용 시간 ÷ 클릭 수 (관리자 웹 '키오스크 분석'과 동일 지표).</p>
                   </>
